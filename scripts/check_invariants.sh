@@ -9,24 +9,23 @@ mkdir -p public/data
 cp shared/contract.json public/data/contract.json
 
 python3 - << 'EOF'
-import json, pathlib
+import json, pathlib, re
 
 contract_path = pathlib.Path("shared/contract.json")
 public_path = pathlib.Path("public/data/contract.json")
 data = json.loads(contract_path.read_text(encoding="utf-8"))
 assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/contract.json out of sync"
 
-assert len(data["shells"]) >= 28, f"Expected at least 28 shells, got {len(data['shells'])}"
+assert len(data["shells"]) >= 36, f"Expected at least 36 shells, got {len(data['shells'])}"
 assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
-assert len(data["skylines"]) == 4, f"Expected 4 skylines, got {len(data['skylines'])}"
+assert len(data["scenes"]) >= 4, f"Expected at least 4 scenes, got {len(data['scenes'])}"
 assert len(data["gallery"]) >= 20, f"Expected at least 20 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
 preset_ids = {p["id"] for p in data["blessing_presets"]}
-skyline_ids = {k["id"] for k in data["skylines"]}
+scene_ids = {k["id"] for k in data["scenes"]}
 
 for p in data["blessing_presets"]:
-    assert p["skyline_id"] in skyline_ids, f"Unknown skyline_id {p['skyline_id']} in preset {p['id']}"
     for sid in p["shells"]:
         assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
 
@@ -39,11 +38,19 @@ for g in data["gallery"]:
     assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
     assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
 
+for sid in scene_ids:
+    for size in ("4k", "8k"):
+        assert pathlib.Path(f"public/scenes/{sid}-{size}.webp").is_file(), f"Missing panorama {sid}-{size}"
+
+played = set(re.findall(r"\b(?:boom|far|launch|crackle|bell)\d*\b", pathlib.Path("public/src/engine/audio.js").read_text(encoding="utf-8")))
+for f in pathlib.Path("public/audio").glob("*.mp3"):
+    assert f.stem in played or f.stem.rstrip("0123456789") in played, f"Unused recording {f}"
+
 designs = pathlib.Path("public/src/engine/shells.js").read_text(encoding="utf-8")
 for sid in shell_ids:
     assert f"\n  {sid}(b) {{" in designs, f"Shell {sid} has no 3D design"
 
-print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(skyline_ids)} skylines, {len(data['gallery'])} gallery).")
+print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(scene_ids)} scenes, {len(data['gallery'])} gallery).")
 
 def rel_lum(hex_str):
     h = hex_str.lstrip("#")
@@ -120,6 +127,8 @@ for f in \
   public/src/ui/bell-keeper.js \
   public/vendor/three.module.min.js \
   public/audio/boom1.mp3 \
+  public/audio/launch1.mp3 \
+  public/audio/bell.mp3 \
   public/src/ui/studio.js \
   public/src/ui/gallery.js \
   public/data/contract.json \

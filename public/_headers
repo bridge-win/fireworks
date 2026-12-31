@@ -21,3 +21,6 @@
 
 /gallery/*
   Cache-Control: public, max-age=2592000
+
+/scenes/*
+  Cache-Control: public, max-age=2592000

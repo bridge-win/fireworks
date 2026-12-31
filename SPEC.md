@@ -1,14 +1,18 @@
 # SPEC.md — fireworks.xvis.cc
 
 ## Product invariants
-1. **Two tabs**: a full-viewport 3D stage and a gallery of real fireworks (videos + credited photos).
-2. **The sky is never empty**: without input, every selected shell launches in strict rotation, with periodic "2027 + blessing" sky text and mini finales.
-3. **Press = launch**: the shell leaves the mortar in the same frame as pointer-down and bursts at the finger. Force (pen, Touch.force, Safari Force Touch, tap jolt on the accelerometer) or hold time sets its size: 五寸玉 → 尺玉 → 二尺玉 → 三尺玉. Swipe paints a string of shells; the translucent ignite button does the same from the dock.
-4. **Everything is audible**: each shell has a lift-off thump + ascent and a burst + echo. When voices run out, the oldest tail is faded, never the new sound. Automatic shells obey the speed of sound; the visitor's own shells use a shortened delay so feedback stays immediate.
-5. **Yongle Bell**: strikeable 3D bell. Rings itself on each hour (1), each double-hour 时辰 (3), dawn 05:00 / dusk 19:00 (18), the exact moment of each solar term (24), and New Year / Spring Festival midnight (108).
-6. **Idle = clean**: after 2.6 s without touch or movement, all chrome hides; only the faint ignite button remains.
-7. **Portable assets**: Three.js, audio and photos are self-hosted; no runtime CDN dependency.
-8. **Degradation**: resolution adapts to frame rate; without WebGL2 the stage shows an explanation and the gallery still works.
+1. **Real first**: skies are real 360° night panoramas, sounds are real recordings, effects imitate real shells. No synthesised sound, drawn cities, glow rings or decorative extras.
+2. **Two tabs**: a full-viewport 3D stage and a gallery of real fireworks (videos + credited photos).
+3. **The sky is never empty**: without input, every shell launches in rotation, with periodic "2027 + blessing" sky text and small finales.
+4. **Tap = launch**: a tap anywhere sends up a shell that bursts at the finger; force or hold time sets its size. No launch button.
+5. **Menus are hidden by default**: the pointer reaching the top or bottom edge, or a finger swiping in from one, reveals the tab pill and four buttons (bell, scene, wish, effect). They leave on their own.
+6. **Everything is audible**: each shell has a launch blast and a burst, never an ascent sound. Automatic shells obey the speed of sound.
+7. **Yongle Bell**: stands in the 3D world; the camera glides beside it to strike. It sways under half a degree, and its sound ducks the fireworks. Rings itself on each hour (1), each double-hour 时辰 (3), dawn 05:00 / dusk 19:00 (18), the exact moment of each solar term (24), and New Year / Spring Festival midnight (108).
+8. **Portable assets**: Three.js, audio, panoramas and photos are self-hosted; no runtime CDN dependency.
+9. **Degradation**: resolution adapts to frame rate; phones load 4K panoramas only; without WebGL2 the stage shows an explanation and the gallery still works.
 
 ## Engine model
-Stars are stateless GPU instances: linear drag + gravity solved in closed form in the vertex shader, so multi-break shells are scheduled at launch and the CPU does no per-particle work. One simulation clock drives picture and sound (slow motion affects both).
+Stars are stateless GPU instances: linear drag + gravity solved in closed form in the vertex shader, so multi-break shells are scheduled at launch and the CPU does no per-particle work. One simulation clock drives picture and sound.
+
+## Bell sound
+No licensed recording of the Yongle Bell itself was found. `bell.mp3` layers two licensed real bell recordings (listed in the contract), tuned to partials measured from the real bell (dominant 164.2 Hz). An authorised recording can replace the file directly.

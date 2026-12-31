@@ -3,10 +3,10 @@
 Interactive 3D New Year fireworks with a strikeable Yongle Bell, plus a gallery of real shows. Pure static ES modules on Cloudflare Workers Static Assets.
 
 ## Repo map
-- `shared/contract.json` — single source of truth: tokens, 28 shells, presets, skylines, gallery, audio credits.
-- `public/src/engine/` — `fireworks3d.js` (director, camera, presses), `pyro.js` (GPU stars/embers/smoke), `shells.js` (effect designs, sky text), `world.js` (sky, skylines, water), `post.js` (HDR bloom), `bell.js` + `bell-calendar.js` (bell model, ringing times), `audio.js`.
-- `public/src/ui/` — `press.js` (force/hold input), `bell-keeper.js`, `studio.js`, `gallery.js`.
-- `public/vendor/` Three.js r170 · `public/audio/` public-domain recordings · `public/gallery/` CC-licensed photos (credits in the contract).
+- `shared/contract.json` — single source of truth: tokens, 36 shells, presets, scenes, gallery, photo and audio credits.
+- `public/src/engine/` — `fireworks3d.js` (director, camera, presses), `pyro.js` (GPU stars/embers/smoke), `shells.js` (effect designs, sky text), `world.js` (panorama sky, water), `post.js` (HDR bloom), `bell.js` + `bell-calendar.js` (bell model, ringing times), `audio.js` (recordings, mixing).
+- `public/src/ui/` — `press.js` (tap/hold, edge swipe, orbit, bell), `bell-keeper.js`, `studio.js`, `gallery.js`.
+- `public/vendor/` Three.js r170 · `public/audio/` real recordings · `public/scenes/` CC0 night panoramas (Poly Haven) · `public/gallery/` CC-licensed photos (all credits in the contract).
 
 ## Commands
 ```bash

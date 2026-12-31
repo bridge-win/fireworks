@@ -33,7 +33,7 @@ const FINAL = /* glsl */ `
     float peak = max(c.r, max(c.g, c.b)); // roll off to white only when truly overexposed
     c = mix(c, vec3(peak), smoothstep(2.5, 14.0, peak) * 0.55);
     c = 1.0 - exp(-c);
-    c = pow(c, vec3(1.0 / 2.2)) + (rnd(gl_FragCoord.xy) - 0.5) / 160.0;
+    c = max(pow(c, vec3(1.0 / 2.2)) - 0.014, 0.0) * 1.014 + (rnd(gl_FragCoord.xy) - 0.5) / 160.0;
     gl_FragColor = vec4(c, 1.0);
   }
 `;
@@ -86,7 +86,7 @@ export class HdrPipeline {
     for (let i = this.levels - 1; i > 0; i--) {
       this.upMat.uniforms.tex.value = this.down[i].texture;
       this.upMat.uniforms.texel.value.set(1 / this.down[i].width, 1 / this.down[i].height);
-      this.upMat.uniforms.gain.value = 0.92;
+      this.upMat.uniforms.gain.value = i > 3 ? 0.62 : 0.9; // keep the widest halos subtle so the night stays dark
       this._draw(this.upMat, this.down[i - 1]);
     }
     this.finalMat.uniforms.uSeed.value = Math.random() * 10;

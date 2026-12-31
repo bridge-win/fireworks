@@ -1,11 +1,10 @@
 /**
- * Press → power. Harder presses make bigger shells, using whatever the hardware can sense:
- *   pen / touch pressure, iOS Touch.force, Safari Force Touch trackpads, a tap's jolt on the
- *   phone accelerometer; holding builds power everywhere else.
+ * Touch and mouse → fireworks. Tap the sky and a shell bursts exactly there; harder or longer presses
+ * make bigger ones, using whatever the hardware can sense: pen / touch pressure, iOS Touch.force,
+ * Safari Force Touch trackpads, or a tap's jolt on the phone accelerometer.
+ * Swipes that start near the top or bottom edge open the menu instead; two fingers (or the right button) orbit.
  */
-import { tierOf } from "../engine/fireworks3d.js";
-
-const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, COMBO_WINDOW = 1300;
+const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, EDGE = 0.16, EDGE_PULL = 34;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 class ForceSensor {
@@ -29,164 +28,125 @@ class ForceSensor {
   }
 
   /** 0..1 sensed force for a press that began at `since`; 0 when nothing is measurable. */
-  read(press) {
-    const { pressure, type } = press;
+  read({ pressure, type, since }) {
     // Hardware without a sensor reports a constant 0, 0.5 or 1.
     const measured = pressure > 0 && pressure !== 0.5 && pressure !== 1;
     const direct = measured && type !== "mouse" ? clamp01(pressure * 1.25) : 0;
     const apple = this.touch > 0 && this.touch < 1 ? clamp01(this.touch * 1.3) : 0;
-    const jolt = type === "touch" ? Math.max(0, ...this.jolts.filter((j) => j.t > press.since - 40 && j.t < press.since + 130).map((j) => clamp01((j.g - 0.7) / 7))) : 0;
+    const jolt = type === "touch" ? Math.max(0, ...this.jolts.filter((j) => j.t > since - 40 && j.t < since + 130).map((j) => clamp01((j.g - 0.7) / 7))) : 0;
     return Math.max(direct, apple, jolt, type === "mouse" ? this.trackpad : 0);
   }
 }
 
 export class PressController {
-  constructor({ surface, igniteButton, engine, audio, onBellPull, onBellRelease }) {
-    Object.assign(this, { surface, igniteButton, engine, audio, onBellPull, onBellRelease });
+  constructor({ surface, engine, audio, onBellPull, onBellRelease, onEdgeSwipe }) {
+    Object.assign(this, { engine, audio, onBellPull, onBellRelease, onEdgeSwipe });
     this.sensor = new ForceSensor();
     this.active = new Map();
-    this.combo = 0;
-    this.lastTap = 0;
-    this.comboEl = document.getElementById("combo");
-    surface.addEventListener("pointerdown", (e) => this._down(e, false));
-    igniteButton.addEventListener("pointerdown", (e) => this._down(e, true));
-    igniteButton.addEventListener("click", (e) => { if (e.detail === 0) this._keyboard(); });
+    surface.addEventListener("pointerdown", (e) => this._down(e));
     addEventListener("pointermove", (e) => this._move(e), { passive: true });
     for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => this._up(e));
-    for (const el of [surface, igniteButton]) el.addEventListener("contextmenu", (e) => e.preventDefault());
-    surface.addEventListener("wheel", (e) => {
-      engine.targetPitch = Math.min(1, Math.max(-0.15, engine.targetPitch + e.deltaY * 0.0006));
-    }, { passive: true });
+    surface.addEventListener("contextmenu", (e) => e.preventDefault());
+    surface.addEventListener("wheel", (e) => this._orbit(0, e.deltaY * 0.15), { passive: true });
     const tick = () => { this._tick(); requestAnimationFrame(tick); };
     tick();
   }
 
-  _skyTarget() {
-    const { halfW, top } = this.engine;
-    return { x: (Math.random() - 0.5) * halfW * 1.1, y: top * (0.55 + Math.random() * 0.17), z: 0 };
+  _orbit(dx, dy) {
+    const { engine } = this, yaw = engine.targetYaw - dx * 0.004;
+    engine.targetYaw = engine.besideBell ? Math.max(-0.7, Math.min(0.7, yaw)) : yaw;
+    engine.targetPitch = Math.max(-0.12, Math.min(1, engine.targetPitch + dy * 0.004));
   }
 
-  _keyboard() {
-    this.audio.unlock();
-    this._release(this._start(this._skyTarget(), 0, null));
-  }
-
-  _down(e, fromButton) {
-    if (e.button === 2 || (e.button === 0 && e.shiftKey)) {
-      this.active.set(e.pointerId, { orbit: true, x: e.clientX, y: e.clientY });
-      return;
-    }
-    if (e.button !== 0) return;
-    this.audio.unlock();
-    const { ndc, p } = this.engine.worldPoint(e.clientX, e.clientY);
-    if (!fromButton && this.engine.bell.hitTest(ndc, this.engine.camera)) {
-      this.active.set(e.pointerId, { bell: true, since: performance.now(), pressure: e.pressure, type: e.pointerType });
-      navigator.vibrate?.(8);
-      return;
-    }
-    const pan = Math.max(-0.8, Math.min(0.8, (e.clientX / innerWidth) * 2 - 1));
-    const entry = this._start(fromButton ? this._skyTarget() : p, pan, fromButton ? this.igniteButton : e);
-    Object.assign(entry, { pressure: e.pressure, type: e.pointerType, x: e.clientX, y: e.clientY, fromButton });
+  _down(e) {
+    const entry = { pressure: e.pressure, type: e.pointerType, since: performance.now(), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
     this.active.set(e.pointerId, entry);
-  }
-
-  _start(target, pan, anchor) {
-    const now = performance.now();
-    this.combo = now - this.lastTap < COMBO_WINDOW ? this.combo + 1 : 1;
-    this.lastTap = now;
-    if (this.combo >= 3) {
-      this.comboEl.textContent = `连放 ×${this.combo}`;
-      this.comboEl.classList.remove("is-pop");
-      void this.comboEl.offsetWidth; // restart the pop animation
-      this.comboEl.classList.add("is-pop");
-      if (this.combo % 10 === 0) this.engine.grandSalvo(null);
+    if (e.button === 2 || e.shiftKey) {
+      entry.mode = "orbit";
+      return;
     }
-    navigator.vibrate?.(14);
-    return { press: this.engine.press(target), since: now, hud: anchor && this._hud(anchor), fuse: null, pan };
+    if (e.button !== 0) return void this.active.delete(e.pointerId);
+    this.audio.unlock();
+    const others = [...this.active.values()].filter((o) => o !== entry && o.type === "touch");
+    if (others.length) { // a second finger turns the camera; the first one's shell flies on
+      for (const o of [...others, entry]) {
+        if (o.shell) this._release(o);
+        o.mode = "orbit";
+      }
+      return;
+    }
+    const { ndc } = this.engine.worldPoint(e.clientX, e.clientY), v = e.clientY / innerHeight;
+    if (this.engine.bell.hitTest(ndc, this.engine.camera)) entry.mode = "bell";
+    else if (e.pointerType === "touch" && (v < EDGE || v > 1 - EDGE)) entry.mode = "edge"; // tap or menu swipe? wait for the finger to tell
+    else this._fire(entry);
   }
 
-  /** Charge ring that tracks the finger (or wraps the ignite button). */
-  _hud(anchor) {
-    const el = document.createElement("div");
-    el.className = "charge";
-    el.innerHTML = '<i></i><b></b>';
-    if (anchor instanceof Element) {
-      const r = anchor.getBoundingClientRect();
-      el.style.translate = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
-    } else el.style.translate = `${anchor.clientX}px ${anchor.clientY}px`;
-    document.body.append(el);
-    return el;
+  _fire(entry) {
+    entry.mode = "sky";
+    entry.shell = this.engine.press(this.engine.worldPoint(entry.x, entry.y).p);
+    navigator.vibrate?.(12);
   }
 
   _power(entry) {
-    const held = (performance.now() - entry.since) / 1000, grow = clamp01((held - 0.12) / FULL_HOLD);
-    const sensed = this.sensor.read(entry), bonus = Math.min(0.16, Math.max(0, this.combo - 2) * 0.02);
+    const grow = clamp01(((performance.now() - entry.since) / 1000 - 0.12) / FULL_HOLD), sensed = this.sensor.read(entry);
     const start = sensed > 0 ? 0.2 + sensed * 0.8 : BASE; // a real sensor lets light taps stay light
-    return clamp01(Math.max(start + bonus, BASE + (1 - BASE) * (1 - (1 - grow) ** 1.6)) - (grow > 0 || sensed === 0 ? 0 : 0.001));
+    return clamp01(Math.max(start, grow > 0 ? BASE + (1 - BASE) * (1 - (1 - grow) ** 1.6) : 0));
   }
 
   _move(e) {
     const entry = this.active.get(e.pointerId);
     if (!entry) return;
-    if (entry.orbit) {
-      this.engine.targetYaw = Math.max(-0.7, Math.min(0.7, this.engine.targetYaw - (e.clientX - entry.x) * 0.003));
-      this.engine.targetPitch = Math.max(-0.15, Math.min(1, this.engine.targetPitch + (e.clientY - entry.y) * 0.004));
-      entry.x = e.clientX;
-      entry.y = e.clientY;
+    const dx = e.clientX - entry.x, dy = e.clientY - entry.y;
+    entry.pressure = e.pressure;
+    if (entry.mode === "orbit") {
+      const fingers = [...this.active.values()].filter((o) => o.mode === "orbit").length;
+      this._orbit(dx / fingers, dy / fingers);
+    } else if (entry.mode === "sky") {
+      if (Math.hypot(dx, dy) < SWIPE_STEP) return;
+      if (!entry.shell.released) this._release(entry); // swiping strings smaller shells along the finger's path
+      const shell = this.engine.press(this.engine.worldPoint(e.clientX, e.clientY).p);
+      shell.power = 0.24;
+      shell.released = true;
+    } else {
+      const pull = e.clientY - entry.y0;
+      if (entry.type === "touch" && Math.abs(pull) > EDGE_PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0) && entry.y0 < innerHeight * EDGE === pull > 0) {
+        entry.mode = "spent";
+        this.onBellPull(0);
+        this.onEdgeSwipe();
+      }
       return;
     }
-    entry.pressure = e.pressure;
-    if (entry.bell || entry.fromButton) return;
-    if (Math.hypot(e.clientX - entry.x, e.clientY - entry.y) < SWIPE_STEP) return;
-    // Swiping paints a string of smaller shells along the finger's path.
-    if (!entry.press.released) this._release(entry);
     entry.x = e.clientX;
     entry.y = e.clientY;
-    const { p } = this.engine.worldPoint(e.clientX, e.clientY);
-    const shot = this.engine.press(p);
-    shot.power = 0.24;
-    shot.released = true;
   }
 
   _tick() {
     for (const entry of this.active.values()) {
-      if (entry.orbit) continue;
-      if (entry.bell) {
-        entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01((performance.now() - entry.since) / 900));
+      const held = performance.now() - entry.since;
+      if (entry.mode === "bell") {
+        entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01(held / 900));
         this.onBellPull(entry.power);
-        continue;
+      } else if (entry.mode === "edge" && held > 220) this._fire(entry);
+      else if (entry.mode === "sky" && !entry.shell.released) {
+        entry.shell.power = this._power(entry);
+        if (held > (FULL_HOLD + 1.1) * 1000) this._release(entry);
       }
-      if (entry.press.released) continue;
-      const power = this._power(entry), held = performance.now() - entry.since;
-      entry.press.power = power;
-      if (held > 160) (entry.fuse ||= this.audio.fuse(entry.pan))?.set(power);
-      if (entry.hud) {
-        entry.hud.style.setProperty("--power", power.toFixed(3));
-        entry.hud.classList.toggle("is-full", power >= 0.92);
-        const name = tierOf(power).name, label = entry.hud.lastElementChild;
-        if (label.textContent !== name && held > 160) {
-          label.textContent = name;
-          navigator.vibrate?.(10 + power * 25);
-        }
-      }
-      if (held > (FULL_HOLD + 1.1) * 1000) this._release(entry);
     }
   }
 
   _release(entry) {
-    entry.press.power = Math.max(entry.press.power, this._power(entry));
-    entry.press.released = true;
-    entry.fuse?.stop();
-    entry.hud?.classList.add("is-gone");
-    setTimeout(() => entry.hud?.remove(), 420);
-    if (entry.press.power > 0.6) navigator.vibrate?.([30, 40, Math.round(entry.press.power * 120)]);
+    entry.shell.power = Math.max(entry.shell.power, this._power(entry));
+    entry.shell.released = true;
+    if (entry.shell.power > 0.6) navigator.vibrate?.([30, 40, Math.round(entry.shell.power * 120)]);
   }
 
   _up(e) {
     const entry = this.active.get(e.pointerId);
     if (!entry) return;
     this.active.delete(e.pointerId);
-    if (entry.bell) this.onBellRelease(entry.power ?? 0.3);
-    else if (!entry.orbit && !entry.press.released) this._release(entry);
+    if (e.type === "pointercancel" && entry.mode !== "sky") return void this.onBellPull(0);
+    if (entry.mode === "edge") this._fire(entry);
+    if (entry.mode === "bell") this.onBellRelease(entry.power ?? 0.3);
+    else if (entry.mode === "sky" && !entry.shell.released) this._release(entry);
   }
 }

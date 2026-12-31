@@ -1,252 +1,113 @@
-/**
- * Global Real Fireworks Gallery & Video Lightbox — fireworks.xvis.cc
- * Implements 4-state UI (loading, populated, empty, error) and 1-click "Simulate in 3D".
- */
+/** Real-footage gallery: filter chips, photo/video lightbox, and one-tap "same style in 3D". */
 
-const CATEGORY_LABELS = {
-  all: "全部实景",
-  nye_2027: "2027 跨年",
-  nye_2026: "2026 跨年",
-  photo: "实拍摄影",
-  china_blessing: "中国名场面",
-  world_festival: "世界花火祭",
-  landmark: "地标大秀",
-};
-
-const PLAY_BADGE = `<span class="card-play-badge"><span class="play-circle" aria-hidden="true">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>
-</span></span>`;
+const FILTERS = [
+  ["全部", () => true],
+  ["2027 跨年", (it) => it.category === "nye_2027"],
+  ["2026 跨年", (it) => it.category === "nye_2026"],
+  ["摄影", (it) => it.category === "photo"],
+  ["名场面", (it) => ["china_blessing", "world_festival", "landmark"].includes(it.category)],
+];
+const PLAY = `<span class="play-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></span>`;
+const $ = (id) => document.getElementById(id);
 
 export class RealGallery {
   constructor({ items, onSimulatePreset }) {
     this.items = items || [];
     this.onSimulatePreset = onSimulatePreset;
-    this.activeCategory = "all";
-    this.searchQuery = "";
-    this.currentModalItem = null;
-    this.usingAltVideo = false;
+    this.current = null;
+    this.alt = false;
   }
 
   mount() {
-    this._renderFilterPills();
-    this._bindSearch();
-    this._bindModal();
-    this.render();
-  }
-
-  _renderFilterPills() {
-    const wrap = document.getElementById("gallery-filters");
-    if (!wrap) return;
-    wrap.innerHTML = "";
-    for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
-      const count =
-        key === "all"
-          ? this.items.length
-          : this.items.filter((it) => it.category === key).length;
+    const wrap = $("gallery-filters");
+    wrap.replaceChildren(...FILTERS.map(([label, test], i) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `filter-pill${key === this.activeCategory ? " is-active" : ""}`;
-      btn.dataset.category = key;
-      btn.textContent = `${label} (${count})`;
+      btn.className = "chip";
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", String(i === 0));
       btn.addEventListener("click", () => {
-        this.activeCategory = key;
-        wrap.querySelectorAll(".filter-pill").forEach((el) => {
-          el.classList.toggle("is-active", el.dataset.category === key);
-        });
-        this.render();
+        for (const el of wrap.children) el.setAttribute("aria-pressed", String(el === btn));
+        this.render(test);
       });
-      wrap.appendChild(btn);
-    }
+      return btn;
+    }));
+    this._bindModal();
+    this.render(FILTERS[0][1]);
   }
 
-  _bindSearch() {
-    const input = document.getElementById("gallery-search");
-    if (!input) return;
-    input.addEventListener("input", () => {
-      this.searchQuery = input.value.trim().toLowerCase();
-      this.render();
-    });
+  render(test) {
+    const shown = this.items.filter(test);
+    $("gallery-state").innerHTML = shown.length ? "" : '<div class="state-box"><h3 class="state-title">这里还没有内容</h3><p class="state-desc">换个分类看看。</p></div>';
+    $("gallery-grid").replaceChildren(...shown.map((item) => this._card(item)));
   }
 
-  _getFiltered() {
-    return this.items.filter((item) => {
-      if (this.activeCategory !== "all" && item.category !== this.activeCategory) {
-        return false;
-      }
-      if (!this.searchQuery) return true;
-      const hay = [
-        item.title_zh,
-        item.title_en,
-        item.city_zh,
-        item.city_en,
-        item.country_zh,
-        item.highlight_zh,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(this.searchQuery);
-    });
-  }
-
-  render() {
-    const grid = document.getElementById("gallery-grid");
-    const stateSlot = document.getElementById("gallery-state");
-    if (!grid || !stateSlot) return;
-
-    const filtered = this._getFiltered();
-    if (filtered.length === 0) {
-      grid.innerHTML = "";
-      stateSlot.innerHTML = `
-        <div class="state-box">
-          <h3 class="state-title">没有匹配的全球烟花实景</h3>
-          <p class="state-desc">尝试切换分类或清空搜索关键词，浏览悉尼、浏阳、迪拜、台北 101 与长冈花火等实景。</p>
-          <button type="button" class="btn-secondary" id="btn-reset-gallery">重置筛选条件</button>
-        </div>
-      `;
-      const resetBtn = document.getElementById("btn-reset-gallery");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          this.activeCategory = "all";
-          this.searchQuery = "";
-          const input = document.getElementById("gallery-search");
-          if (input) input.value = "";
-          this._renderFilterPills();
-          this.render();
-        });
-      }
-      return;
-    }
-
-    stateSlot.innerHTML = "";
-    grid.innerHTML = "";
-
-    for (const item of filtered) {
-      const card = document.createElement("article");
-      card.className = "gallery-card";
-
-      card.innerHTML = `
-        <button type="button" class="card-media" aria-label="${item.youtube_video_id ? "播放" : "查看"} ${item.title_zh}">
-          <img src="${item.image_url}" alt="${item.title_zh}" loading="lazy" decoding="async" />
-          ${item.youtube_video_id ? PLAY_BADGE : ""}
-          <span class="card-location-tag">${item.city_zh} · ${item.country_zh}</span>
-          <span class="card-date-tag tabular">${item.event_date}</span>
-        </button>
-        <div class="card-body">
+  _card(item) {
+    const card = document.createElement("article");
+    card.className = "gallery-card";
+    card.innerHTML = `
+      <button type="button" class="card-media" aria-label="${item.youtube_video_id ? "播放" : "查看"} ${item.title_zh}">
+        <img src="${item.image_url}" alt="" loading="lazy" decoding="async" />
+        ${item.youtube_video_id ? PLAY : ""}
+      </button>
+      <div class="card-body">
+        <div>
           <h3 class="card-title">${item.title_zh}</h3>
-          <p class="card-highlight">${item.highlight_zh}</p>
-          <div class="card-footer">
-            <a class="card-link" href="${item.source_url}" target="_blank" rel="noopener noreferrer">${item.credit || "来源"} ↗</a>
-            <button type="button" class="icon-btn btn-sim-3d">同款 3D</button>
-          </div>
+          <p class="card-meta tabular">${item.city_zh} · ${item.event_date}</p>
+          <a class="card-link" href="${item.source_url}" target="_blank" rel="noopener noreferrer">${item.credit || "来源"}</a>
         </div>
-      `;
-
-      const mediaBtn = card.querySelector(".card-media");
-      mediaBtn.addEventListener("click", () => this.openModal(item));
-
-      const simBtn = card.querySelector(".btn-sim-3d");
-      simBtn.addEventListener("click", () => {
-        if (this.onSimulatePreset) this.onSimulatePreset(item.preset_id, item.title_zh);
-      });
-
-      grid.appendChild(card);
-    }
+        <button type="button" class="chip">放同款</button>
+      </div>`;
+    card.querySelector(".card-media").addEventListener("click", () => this.openModal(item));
+    card.querySelector(".chip").addEventListener("click", () => this.onSimulatePreset(item.preset_id, item.title_zh));
+    return card;
   }
 
   _bindModal() {
-    const backdrop = document.getElementById("video-modal");
-    const closeBtn = document.getElementById("modal-close");
-    const altBtn = document.getElementById("modal-alt-angle");
-    const simBtn = document.getElementById("modal-sim-3d");
-
-    if (backdrop) {
-      backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) this.closeModal();
-      });
-    }
-    if (closeBtn) {
-      closeBtn.addEventListener("click", () => this.closeModal());
-    }
-    if (altBtn) {
-      altBtn.addEventListener("click", () => {
-        if (!this.currentModalItem || !this.currentModalItem.alt_video_id) return;
-        this.usingAltVideo = !this.usingAltVideo;
-        this._loadModalIframe();
-      });
-    }
-    if (simBtn) {
-      simBtn.addEventListener("click", () => {
-        if (!this.currentModalItem) return;
-        const item = this.currentModalItem;
-        this.closeModal();
-        if (this.onSimulatePreset) this.onSimulatePreset(item.preset_id, item.title_zh);
-      });
-    }
+    $("video-modal").addEventListener("click", (e) => { if (e.target === e.currentTarget) this.closeModal(); });
+    $("modal-close").addEventListener("click", () => this.closeModal());
+    $("modal-alt-angle").addEventListener("click", () => {
+      this.alt = !this.alt;
+      this._loadMedia();
+    });
+    $("modal-sim-3d").addEventListener("click", () => {
+      const item = this.current;
+      this.closeModal();
+      this.onSimulatePreset(item.preset_id, item.title_zh);
+    });
   }
 
   openModal(item) {
-    this.currentModalItem = item;
-    this.usingAltVideo = false;
-    const backdrop = document.getElementById("video-modal");
-    const titleEl = document.getElementById("modal-title");
-    const descEl = document.getElementById("modal-desc");
-    const srcEl = document.getElementById("modal-source-link");
-    const altBtn = document.getElementById("modal-alt-angle");
-
-    if (titleEl) titleEl.textContent = `${item.title_zh} (${item.city_zh} · ${item.event_date})`;
-    if (descEl) descEl.textContent = item.highlight_zh;
-    if (srcEl) srcEl.href = item.source_url;
-    if (altBtn) {
-      altBtn.style.display = item.alt_video_id ? "inline-flex" : "none";
-      altBtn.textContent = "切换备用机位";
-    }
-
-    this._loadModalIframe();
-    if (backdrop) {
-      backdrop.classList.add("is-open");
-      backdrop.setAttribute("aria-hidden", "false");
-    }
+    this.current = item;
+    this.alt = false;
+    this.opener = document.activeElement;
+    $("modal-title").textContent = item.title_zh;
+    $("modal-desc").textContent = item.highlight_zh;
+    $("modal-source-link").href = item.source_url;
+    this._loadMedia();
+    $("video-modal").classList.add("is-open");
+    $("video-modal").setAttribute("aria-hidden", "false");
+    $("modal-close").focus();
   }
 
-  _loadModalIframe() {
-    const wrap = document.getElementById("modal-video-wrap");
-    const altBtn = document.getElementById("modal-alt-angle");
-    if (!wrap || !this.currentModalItem) return;
-    if (!this.currentModalItem.youtube_video_id) {
-      wrap.innerHTML = `<img src="${this.currentModalItem.image_url}" alt="${this.currentModalItem.title_zh}" />`;
-      return;
-    }
-    const vid = this.usingAltVideo && this.currentModalItem.alt_video_id
-      ? this.currentModalItem.alt_video_id
-      : this.currentModalItem.youtube_video_id;
-
-    if (altBtn && this.currentModalItem.alt_video_id) {
-      altBtn.textContent = this.usingAltVideo ? "切回主视角" : "切换备用机位";
-    }
-
-    wrap.innerHTML = `
-      <iframe
-        src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0"
-        title="${this.currentModalItem.title_zh}"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen
-      ></iframe>
-    `;
+  _loadMedia() {
+    const { youtube_video_id: id, alt_video_id: altId, image_url: image, title_zh: title } = this.current, alt = $("modal-alt-angle");
+    alt.hidden = !altId;
+    alt.textContent = this.alt ? "主视角" : "换个机位";
+    $("modal-video-wrap").innerHTML = id
+      ? `<iframe src="https://www.youtube-nocookie.com/embed/${this.alt ? altId : id}?autoplay=1&rel=0" title="${title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+      : `<img src="${image}" alt="${title}" />`;
   }
 
   closeModal() {
-    const backdrop = document.getElementById("video-modal");
-    const wrap = document.getElementById("modal-video-wrap");
-    if (backdrop) {
-      backdrop.classList.remove("is-open");
-      backdrop.setAttribute("aria-hidden", "true");
-    }
-    if (wrap) wrap.innerHTML = "";
-    this.currentModalItem = null;
+    $("video-modal").classList.remove("is-open");
+    $("video-modal").setAttribute("aria-hidden", "true");
+    $("modal-video-wrap").innerHTML = "";
+    this.current = null;
+    this.opener?.focus();
   }
 
   isModalOpen() {
-    const backdrop = document.getElementById("video-modal");
-    return Boolean(backdrop && backdrop.classList.contains("is-open"));
+    return this.current !== null;
   }
 }

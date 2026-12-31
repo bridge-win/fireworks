@@ -35,28 +35,58 @@
     "min_text_contrast": 4.5,
     "min_surface_ratio": 1.12
   },
-  "skylines": [
+  "scenes": [
     {
-      "id": "victoria_harbour",
-      "name_zh": "维港摩天都会",
-      "desc_zh": "滨水现代高楼群与璀璨窗灯"
+      "id": "milkyway",
+      "name_zh": "银河",
+      "look": {
+        "heading": 0.52,
+        "exposure": 0.3,
+        "contrast": 2.7,
+        "highlights": 3.0
+      }
     },
     {
-      "id": "sydney_harbour",
-      "name_zh": "悉尼海港大桥",
-      "desc_zh": "3D 钢拱大桥与歌剧院帆影"
+      "id": "bund",
+      "name_zh": "上海外滩",
+      "look": {
+        "heading": 0.615,
+        "exposure": 0.34,
+        "contrast": 2.7,
+        "highlights": 2.5
+      }
     },
     {
-      "id": "dubai_burj",
-      "name_zh": "迪拜哈利法塔",
-      "desc_zh": "直刺云霄的阶梯尖塔天际线"
+      "id": "moon",
+      "name_zh": "海上明月",
+      "look": {
+        "heading": 0.57,
+        "exposure": 0.075,
+        "contrast": 2.8,
+        "highlights": 9.0
+      }
     },
     {
-      "id": "liuyang_river",
-      "name_zh": "浏阳江畔山影",
-      "desc_zh": "远山叠翠、临水飞檐与古桥"
+      "id": "lake",
+      "name_zh": "湖畔",
+      "look": {
+        "heading": 0.44,
+        "exposure": 0.085,
+        "contrast": 2.7,
+        "highlights": 1.0
+      }
     }
   ],
+  "scene_credits": {
+    "license": "CC0",
+    "source_url": "https://polyhaven.com/hdris/night",
+    "files": {
+      "lake": "lakeside_night",
+      "milkyway": "rogland_clear_night",
+      "moon": "ivy_beach_moonrise",
+      "bund": "shanghai_bund"
+    }
+  },
   "shells": [
     {
       "id": "chrysanthemum",
@@ -456,35 +486,152 @@
         "#E6F0FF",
         "#FFB84D"
       ]
+    },
+    {
+      "id": "dahlia",
+      "name_zh": "大丽花",
+      "name_en": "Dahlia",
+      "origin_zh": "经典",
+      "category": "classic",
+      "blessing_zh": "心花怒放 · 大吉大利",
+      "chemistry": "Oversized Sr / Ba colour stars",
+      "default_colors": [
+        "#FF3D7F",
+        "#FFD34D"
+      ]
+    },
+    {
+      "id": "brocade_strobe",
+      "name_zh": "锦冠银闪",
+      "name_en": "Brocade Crown to Strobe",
+      "origin_zh": "日本",
+      "category": "finale",
+      "blessing_zh": "锦上添花 · 银光满堂",
+      "chemistry": "Charcoal gold → Mg/Al strobe",
+      "default_colors": [
+        "#FFD27A",
+        "#F4F8FF"
+      ]
+    },
+    {
+      "id": "butterfly",
+      "name_zh": "蝴蝶",
+      "name_en": "Butterfly Pattern",
+      "origin_zh": "型物",
+      "category": "geometric",
+      "blessing_zh": "破茧成蝶 · 福气翩翩",
+      "chemistry": "Pattern shell, Sr / Cu stars",
+      "default_colors": [
+        "#C46BFF",
+        "#35C8FF",
+        "#FFE2A8"
+      ]
+    },
+    {
+      "id": "smiley",
+      "name_zh": "笑脸",
+      "name_en": "Smiley Pattern",
+      "origin_zh": "型物",
+      "category": "geometric",
+      "blessing_zh": "笑口常开 · 喜乐常伴",
+      "chemistry": "Pattern shell, Na / Sr stars",
+      "default_colors": [
+        "#FFD34D",
+        "#FF3355"
+      ]
+    },
+    {
+      "id": "mine",
+      "name_zh": "花束",
+      "name_en": "Mine Bouquet",
+      "origin_zh": "经典",
+      "category": "finale",
+      "blessing_zh": "前程似锦 · 繁花相送",
+      "chemistry": "Single-lift star mine",
+      "default_colors": [
+        "#FF3355",
+        "#FFD34D",
+        "#2FE36B",
+        "#35C8FF",
+        "#C46BFF"
+      ]
+    },
+    {
+      "id": "gatling",
+      "name_zh": "加特林",
+      "name_en": "Gatling Battery",
+      "origin_zh": "浏阳",
+      "category": "finale",
+      "blessing_zh": "火力全开 · 好运连发",
+      "chemistry": "Multi-tube comet battery",
+      "default_colors": [
+        "#FF3355",
+        "#2FE36B",
+        "#FFD34D",
+        "#35C8FF"
+      ]
+    },
+    {
+      "id": "iron_flower",
+      "name_zh": "打铁花",
+      "name_en": "Molten Iron Flower",
+      "origin_zh": "中国非遗",
+      "category": "blessing_2027",
+      "blessing_zh": "铁树银花 · 越打越发",
+      "chemistry": "Molten iron at 1600 °C",
+      "default_colors": [
+        "#FFB45A",
+        "#FF7A1E"
+      ]
+    },
+    {
+      "id": "sky_ladder",
+      "name_zh": "天梯",
+      "name_en": "Sky Ladder",
+      "origin_zh": "中国泉州",
+      "category": "blessing_2027",
+      "blessing_zh": "步步登天 · 平步青云",
+      "chemistry": "Fuse and gold powder on a balloon-borne ladder",
+      "default_colors": [
+        "#FFD9A0",
+        "#FF6A1E"
+      ]
     }
   ],
   "blessing_presets": [
     {
       "id": "urban_grand_finale",
-      "name_zh": "世界烟花轮放 · 28 种全收录",
+      "name_zh": "世界烟花轮放 · 全部收录",
       "desc_zh": "中、日、意、马耳他与欧美名品依次升空，各展本色",
-      "skyline_id": "victoria_harbour",
       "shells": [
         "sanshakudama",
+        "brocade_strobe",
         "blue_meteor",
         "peony",
+        "iron_flower",
         "golden_coins",
         "senrin",
         "jellyfish",
+        "butterfly",
         "kamuro",
         "auspicious_cloud",
         "crossette",
+        "mine",
         "nagaoka_phoenix",
         "saturn",
+        "sky_ladder",
+        "dahlia",
         "niagara",
         "yaeshin",
         "time_rain",
         "heart",
+        "gatling",
         "farfalle",
         "tree_of_life",
         "comet_fan",
         "chrysanthemum",
         "strobe",
+        "smiley",
         "willow",
         "maltese_beraq",
         "ghost",
@@ -496,13 +643,13 @@
       ],
       "palette": [],
       "launch_rate": 1.0,
-      "burst_scale": 1.0
+      "burst_scale": 1.0,
+      "short_zh": "世界轮放"
     },
     {
       "id": "fire_goat_2027",
       "name_zh": "2027 丁未火羊 · 璀璨开运大汇演",
       "desc_zh": "默认盛大开场：10 大名品烟花齐放，2027 与新年祝福字幕弹轮番点亮夜空",
-      "skyline_id": "victoria_harbour",
       "shells": [
         "kamuro",
         "sanshakudama",
@@ -525,20 +672,23 @@
         "#FF6B8B"
       ],
       "launch_rate": 1.3,
-      "burst_scale": 1.14
+      "burst_scale": 1.14,
+      "short_zh": "火羊开运"
     },
     {
       "id": "liuyang_clouds",
       "name_zh": "浏阳吉尼斯 · 七彩祥云与生命之树",
       "desc_zh": "七彩祥云、天空之门、生命之树与蓝眼泪水母齐绽",
-      "skyline_id": "liuyang_river",
       "shells": [
         "auspicious_cloud",
         "tree_of_life",
         "gate_of_heaven",
         "jellyfish",
         "golden_coins",
-        "blue_meteor"
+        "blue_meteor",
+        "sky_ladder",
+        "iron_flower",
+        "gatling"
       ],
       "palette": [
         "#FF6B8B",
@@ -549,13 +699,13 @@
         "#9775FA"
       ],
       "launch_rate": 1.0,
-      "burst_scale": 1.14
+      "burst_scale": 1.14,
+      "short_zh": "浏阳新品"
     },
     {
       "id": "japan_hanabi_master",
       "name_zh": "日本花火大师 · 三尺玉与千轮凤凰",
       "desc_zh": "长冈凤凰展翅、正三尺玉三重芯、千轮菊与黄金垂柳",
-      "skyline_id": "liuyang_river",
       "shells": [
         "sanshakudama",
         "senrin",
@@ -564,7 +714,8 @@
         "willow",
         "yaeshin",
         "time_rain",
-        "heart"
+        "heart",
+        "brocade_strobe"
       ],
       "palette": [
         "#FFD27A",
@@ -574,13 +725,13 @@
         "#FFF8E7"
       ],
       "launch_rate": 1.1,
-      "burst_scale": 1.14
+      "burst_scale": 1.14,
+      "short_zh": "日本花火"
     },
     {
       "id": "mediterranean_pyro",
       "name_zh": "意马狂想 · 旋风蝴蝶与连环爆",
       "desc_zh": "意大利螺旋旋风、马耳他多环闪爆与落叶飞鱼",
-      "skyline_id": "sydney_harbour",
       "shells": [
         "farfalle",
         "maltese_beraq",
@@ -596,13 +747,13 @@
         "#C77DFF"
       ],
       "launch_rate": 1.2,
-      "burst_scale": 1.1
+      "burst_scale": 1.1,
+      "short_zh": "地中海"
     },
     {
       "id": "golden_prosperity",
-      "name_zh": "迪拜鎏金 · 黄金瀑布与锦冠王",
-      "desc_zh": "哈利法塔天际线上的高密度锦冠、垂柳与黄金瀑布",
-      "skyline_id": "dubai_burj",
+      "name_zh": "鎏金盛宴 · 黄金瀑布与锦冠王",
+      "desc_zh": "高密度锦冠、垂柳与黄金瀑布",
       "shells": [
         "kamuro",
         "willow",
@@ -610,7 +761,9 @@
         "gate_of_heaven",
         "crackle",
         "golden_coins",
-        "niagara"
+        "niagara",
+        "brocade_strobe",
+        "iron_flower"
       ],
       "palette": [
         "#FFD27A",
@@ -619,13 +772,13 @@
         "#FFF8E7"
       ],
       "launch_rate": 1.15,
-      "burst_scale": 1.12
+      "burst_scale": 1.12,
+      "short_zh": "鎏金"
     },
     {
       "id": "cosmic_violet",
       "name_zh": "紫气东来 · 星河水母许愿",
       "desc_zh": "高纯氯化铜蓝、土星光环与幽灵变色交错",
-      "skyline_id": "victoria_harbour",
       "shells": [
         "saturn",
         "jellyfish",
@@ -642,13 +795,13 @@
         "#E0FBFC"
       ],
       "launch_rate": 1.0,
-      "burst_scale": 1.08
+      "burst_scale": 1.08,
+      "short_zh": "紫气东来"
     },
     {
       "id": "sydney_harbour_show",
-      "name_zh": "悉尼港跨年 · 大桥彩焰盛典",
-      "desc_zh": "海港大桥与歌剧院上空的全景跨年齐射",
-      "skyline_id": "sydney_harbour",
+      "name_zh": "跨年齐放 · 悉尼港配色",
+      "desc_zh": "全景跨年齐射",
       "shells": [
         "kamuro",
         "senrin",
@@ -667,7 +820,8 @@
         "#FFF8E7"
       ],
       "launch_rate": 1.3,
-      "burst_scale": 1.12
+      "burst_scale": 1.12,
+      "short_zh": "跨年"
     }
   ],
   "gallery": [
@@ -1083,16 +1237,68 @@
     "note_zh": "明永乐年间铸，高约 6.75 米、重约 46.5 吨，藏于北京大钟寺；除夕与新年敲响 108 下。",
     "source_url": "https://www.thepaper.cn/newsDetail_forward_11711687"
   },
-  "audio_credits": {
-    "license": "Public domain",
-    "files": [
-      "Fireworks piece.ogg",
-      "Fireworks nijmegen 2009.ogg",
-      "Fireworks nijmegen 20 0.ogg",
-      "Fireworks in distance 1.ogg",
-      "Fireworks in distance 3.ogg",
-      "Fireworks in distance 5.ogg"
-    ],
-    "source_url": "https://commons.wikimedia.org/wiki/Category:Audio_files_of_fireworks"
-  }
+  "audio_credits": [
+    {
+      "use": "burst",
+      "license": "Public domain",
+      "files": [
+        "Fireworks piece.ogg",
+        "Fireworks nijmegen 2009.ogg",
+        "Fireworks nijmegen 20 0.ogg",
+        "Fireworks in distance 1.ogg",
+        "Fireworks in distance 3.ogg",
+        "Fireworks in distance 5.ogg"
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/Category:Audio_files_of_fireworks"
+    },
+    {
+      "use": "launch",
+      "license": "CC0",
+      "files": [
+        "tinymortar.wav (j1987)"
+      ],
+      "source_url": "https://freesound.org/s/140727/"
+    },
+    {
+      "use": "launch",
+      "license": "CC0",
+      "files": [
+        "Fireworks23.wav (kingsrow)"
+      ],
+      "source_url": "https://freesound.org/s/349829/"
+    },
+    {
+      "use": "crackle",
+      "license": "CC0",
+      "files": [
+        "Firework Crackle (LukaCafuka)"
+      ],
+      "source_url": "https://freesound.org/s/750682/"
+    },
+    {
+      "use": "crackle",
+      "license": "CC0",
+      "files": [
+        "Fireworks - Pop Pop Crackle (el_boss)"
+      ],
+      "source_url": "https://freesound.org/s/588198/"
+    },
+    {
+      "use": "bell",
+      "license": "CC BY-SA 3.0",
+      "files": [
+        "Zenko-ji Temple Bell (Felicity Ford)"
+      ],
+      "source_url": "https://archive.org/details/aporee_35163_40403",
+      "note": "Pitched to the partials measured from a public-broadcast recording of the Yongle Bell (98, 164, 229, 316 Hz) and layered; bell.mp3 is shared under the same licence."
+    },
+    {
+      "use": "bell",
+      "license": "CC0",
+      "files": [
+        "temple bell 001.wav (tec_studio)"
+      ],
+      "source_url": "https://freesound.org/s/668646/"
+    }
+  ]
 }
