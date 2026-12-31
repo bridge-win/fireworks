@@ -9,22 +9,24 @@ mkdir -p public/data
 cp shared/contract.json public/data/contract.json
 
 python3 - << 'EOF'
-import json, pathlib, sys
+import json, pathlib
 
 contract_path = pathlib.Path("shared/contract.json")
 public_path = pathlib.Path("public/data/contract.json")
 data = json.loads(contract_path.read_text(encoding="utf-8"))
 assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/contract.json out of sync"
 
-# Validate core counts
-assert len(data["shells"]) == 13, f"Expected 13 shells, got {len(data['shells'])}"
-assert len(data["blessing_presets"]) == 5, f"Expected 5 presets, got {len(data['blessing_presets'])}"
+assert len(data["shells"]) == 20, f"Expected 20 shells, got {len(data['shells'])}"
+assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
+assert len(data["skylines"]) == 4, f"Expected 4 skylines, got {len(data['skylines'])}"
 assert len(data["gallery"]) == 10, f"Expected 10 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
 preset_ids = {p["id"] for p in data["blessing_presets"]}
+skyline_ids = {k["id"] for k in data["skylines"]}
 
 for p in data["blessing_presets"]:
+    assert p["skyline_id"] in skyline_ids, f"Unknown skyline_id {p['skyline_id']} in preset {p['id']}"
     for sid in p["shells"]:
         assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
 
@@ -33,9 +35,8 @@ for g in data["gallery"]:
     assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
     assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
 
-print("OK: contract.json schema & referential integrity verified.")
+print("OK: contract.json schema & referential integrity verified (20 shells, 8 presets, 4 skylines, 10 gallery).")
 
-# WCAG 2.1 contrast & surface separation gate
 def rel_lum(hex_str):
     h = hex_str.lstrip("#")
     r, g, b = [int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
@@ -105,10 +106,12 @@ for f in \
   public/src/ui/studio.js \
   public/src/ui/gallery.js \
   public/data/contract.json \
-  wrangler.toml; do
+  public/_headers \
+  wrangler.toml \
+  scripts/deploy_cf.sh; do
   [ -f "$f" ] || { echo "FAIL: Missing $f"; exit 1; }
 done
-echo "OK: All required runtime files exist."
+echo "OK: All required runtime & Cloudflare deploy files exist."
 
 echo "=== [5/5] Checking Gzipped Bundle Budget (< 60 KB) ==="
 GZIP_BYTES=$(cat public/styles/*.css public/src/*.js public/src/engine/*.js public/src/ui/*.js | gzip -c | wc -c | tr -d ' ')

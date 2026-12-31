@@ -1,5 +1,5 @@
 /**
- * Pyro Studio Customizer & 2027 Blessing Controls — fireworks.xvis.cc
+ * Pyro Studio Customizer, 3D Skyline Switcher & 20-Shell World Picker — fireworks.xvis.cc
  */
 
 export class PyroStudio {
@@ -11,18 +11,51 @@ export class PyroStudio {
     this.onWish = onWish;
 
     this.activePresetId = contract.blessing_presets[0].id;
+    this.activeSkylineId = contract.blessing_presets[0].skyline_id || "victoria_harbour";
     this.activeShellIds = new Set(contract.blessing_presets[0].shells);
     this.presetButtons = new Map();
+    this.skylineButtons = new Map();
     this.shellButtons = new Map();
   }
 
   mount() {
+    this._renderSkylines();
     this._renderPresets();
     this._renderShells();
     this._bindSliders();
     this._bindToggles();
     this._bindWishForm();
     this.applyPreset(this.activePresetId, { firePreview: false });
+  }
+
+  _renderSkylines() {
+    const grid = document.getElementById("skyline-grid");
+    if (!grid || !this.contract.skylines) return;
+    grid.innerHTML = "";
+    for (const sky of this.contract.skylines) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shell-chip";
+      btn.innerHTML = `
+        <span class="shell-chip-title">${sky.name_zh}</span>
+        <span class="shell-chip-sub">${sky.desc_zh}</span>
+      `;
+      btn.addEventListener("click", () => {
+        this.setSkyline(sky.id);
+      });
+      grid.appendChild(btn);
+      this.skylineButtons.set(sky.id, btn);
+    }
+  }
+
+  setSkyline(skylineId) {
+    this.activeSkylineId = skylineId;
+    for (const [id, btn] of this.skylineButtons) {
+      const active = id === skylineId;
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    this.engine.updateConfig({ skylineId });
   }
 
   _renderPresets() {
@@ -62,13 +95,15 @@ export class PyroStudio {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "shell-chip";
-      btn.title = `${shell.name_en} · ${shell.chemistry}`;
+      btn.title = `${shell.name_en} (${shell.origin_zh || "全球"}) · ${shell.chemistry}`;
       const dotColor = shell.default_colors[0] || "#FFD166";
+      const originTag = shell.origin_zh ? `<span style="margin-left:auto;font-size:10px;color:var(--text-muted);font-weight:400">${shell.origin_zh}</span>` : "";
 
       btn.innerHTML = `
         <span class="shell-chip-title">
           <span class="swatch-dot" style="background:${dotColor}"></span>
           <span>${shell.name_zh}</span>
+          ${originTag}
         </span>
         <span class="shell-chip-sub">${shell.blessing_zh}</span>
       `;
@@ -83,7 +118,7 @@ export class PyroStudio {
           this.activeShellIds.add(shell.id);
         }
         this._syncShellState();
-        this.engine.launchRandom({ shellId: shell.id, isMega: false });
+        this.engine.launchRandom({ shellId: shell.id, isMega: true });
       });
 
       grid.appendChild(btn);
@@ -101,9 +136,11 @@ export class PyroStudio {
     for (const [id, btn] of this.presetButtons) {
       btn.classList.toggle("is-active", id === preset.id);
     }
+    if (preset.skyline_id) {
+      this.setSkyline(preset.skyline_id);
+    }
     this._syncShellState();
 
-    // Sync sliders to preset defaults
     this._setSlider("slider-rate", "val-rate", preset.launch_rate, (v) => `${v.toFixed(2)}×`);
     this._setSlider("slider-scale", "val-scale", preset.burst_scale, (v) => `${v.toFixed(2)}×`);
 

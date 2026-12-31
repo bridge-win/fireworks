@@ -119,7 +119,7 @@ async function bootstrap() {
   if (salvoBtn) {
     salvoBtn.addEventListener("click", () => {
       engine.triggerGrandSalvo("2027");
-      showWish("2027 祈福齐射 · 愿城市万家灯火温暖如初");
+      showWish("2027 祈福齐射 · 愿新的一年万事顺遂、平安喜乐");
     });
   }
 
@@ -165,6 +165,17 @@ async function bootstrap() {
       setDrawerOpen(true);
       const input = document.getElementById("wish-input");
       if (input) setTimeout(() => input.focus(), 160);
+    });
+  }
+
+  // 3D Cinematic Orbit Tour Toggle
+  const orbitBtn = document.getElementById("btn-orbit");
+  let orbitOn = false;
+  if (orbitBtn) {
+    orbitBtn.addEventListener("click", () => {
+      orbitOn = !orbitOn;
+      engine.updateConfig({ orbitTour: orbitOn });
+      orbitBtn.setAttribute("aria-pressed", String(orbitOn));
     });
   }
 
@@ -231,6 +242,52 @@ async function bootstrap() {
   };
   updateCountdown();
   setInterval(updateCountdown, 1000);
+
+  // Idle UI Auto-Hide (hide all menus after 3.5s without touch/mouse/scroll/key on stage tab)
+  const appShell = document.querySelector(".app-shell");
+  let idleTimer = null;
+  const IDLE_HIDE_MS = 3500;
+
+  const isTyping = () => {
+    const tag = document.activeElement?.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA";
+  };
+
+  const canAutoHide = () =>
+    tabPanels.stage.classList.contains("is-active") &&
+    drawer.classList.contains("is-collapsed") &&
+    !gallery.isModalOpen() &&
+    !isTyping();
+
+  const scheduleIdleHide = () => {
+    clearTimeout(idleTimer);
+    if (!appShell) return;
+    if (!canAutoHide()) {
+      appShell.classList.remove("is-ui-hidden");
+      return;
+    }
+    idleTimer = setTimeout(() => {
+      if (canAutoHide()) {
+        appShell.classList.add("is-ui-hidden");
+      }
+    }, IDLE_HIDE_MS);
+  };
+
+  const wakeUI = () => {
+    if (!appShell) return;
+    appShell.classList.remove("is-ui-hidden");
+    scheduleIdleHide();
+  };
+
+  ["pointermove", "pointerdown", "touchstart", "touchmove", "wheel", "keydown"].forEach((evt) => {
+    window.addEventListener(evt, wakeUI, { passive: true });
+  });
+
+  tabBtns.forEach((btn) => btn.addEventListener("click", wakeUI));
+  if (studioToggleBtn) studioToggleBtn.addEventListener("click", wakeUI);
+  if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", wakeUI);
+
+  scheduleIdleHide();
 
   // Keyboard Shortcuts
   window.addEventListener("keydown", (e) => {
