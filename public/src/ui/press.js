@@ -79,6 +79,7 @@ export class PressController {
     if (this.engine.bell.hitTest(ndc, this.engine.camera)) entry.mode = "bell";
     else if (e.pointerType === "touch" && (v < EDGE || v > 1 - EDGE)) entry.mode = "edge"; // tap or menu swipe? wait for the finger to tell
     else this._fire(entry);
+    entry.canPull = e.pointerType === "touch" && entry.mode !== "sky";
   }
 
   _fire(entry) {
@@ -98,6 +99,14 @@ export class PressController {
     if (!entry) return;
     const dx = e.clientX - entry.x, dy = e.clientY - entry.y;
     entry.pressure = e.pressure;
+    if (entry.canPull && this._pullsMenu(entry, e)) {
+      if (entry.mode === "sky") this._release(entry); // a slow frame already took the swipe for a tap; its shell flies on
+      entry.mode = "spent";
+      entry.canPull = false;
+      this.onBellPull(0);
+      this.onEdgeSwipe();
+      return;
+    }
     if (entry.mode === "orbit") {
       const fingers = [...this.active.values()].filter((o) => o.mode === "orbit").length;
       this._orbit(dx / fingers, dy / fingers);
@@ -107,17 +116,15 @@ export class PressController {
       const shell = this.engine.press(this.engine.worldPoint(e.clientX, e.clientY).p);
       shell.power = 0.24;
       shell.released = true;
-    } else {
-      const pull = e.clientY - entry.y0;
-      if (entry.type === "touch" && Math.abs(pull) > EDGE_PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0) && entry.y0 < innerHeight * EDGE === pull > 0) {
-        entry.mode = "spent";
-        this.onBellPull(0);
-        this.onEdgeSwipe();
-      }
-      return;
-    }
+    } else return;
     entry.x = e.clientX;
     entry.y = e.clientY;
+  }
+
+  /** A mostly vertical drag inwards from where the finger landed. */
+  _pullsMenu(entry, e) {
+    const pull = e.clientY - entry.y0;
+    return entry.mode !== "orbit" && Math.abs(pull) > EDGE_PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0) && entry.y0 < innerHeight * EDGE === pull > 0;
   }
 
   _tick() {
