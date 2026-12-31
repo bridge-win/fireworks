@@ -4,7 +4,7 @@
  * No launch or burst is ever dropped: when voices run out the oldest tail is faded instead.
  */
 const NEAR = ["boom1", "boom2", "boom3", "boom4", "boom5", "boom6"], FAR = ["far1", "far2"], LAUNCH = ["launch1", "launch2"], CRACKLE = ["crackle1", "crackle2"];
-const MAX_VOICES = 40, BELLS = 5;
+const MAX_VOICES = 40, BELLS = 3, BELL_HOLD = 1.0, BELL_TAIL = 6.5;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export class PyroAudioEngine {
@@ -16,21 +16,53 @@ export class PyroAudioEngine {
     this.samples = {};
     this.voices = [];
     this.bells = [];
+    this._pending = [];
+    this.onStateChange = null;
     this._files = Object.fromEntries([...NEAR, ...FAR, ...LAUNCH, ...CRACKLE, "bell"].map((name) => [name, fetch(`./audio/${name}.mp3`).then((r) => {
       if (!r.ok) throw new Error(`audio ${name}: HTTP ${r.status}`);
       return r.arrayBuffer();
     }).catch((err) => console.warn(err.message))]));
   }
 
-  /** Must run inside a user gesture. */
+  /** Creates/resumes the AudioContext and pre-decodes samples; call on load and inside gestures. */
   unlock() {
+    if ("audioSession" in navigator) {
+      try { navigator.audioSession.type = "playback"; } catch {}
+    }
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return false;
       this.ctx = new Ctx({ latencyHint: "interactive" });
+      this.ctx.addEventListener("statechange", () => this._onStateChange());
       this._buildGraph();
     }
-    if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+    if (this.ctx.state !== "running") {
+      // A 1-sample silent kick helps legacy iOS Safari / WebViews enter "running" on the first gesture.
+      try {
+        const kick = this.ctx.createBufferSource();
+        kick.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+        kick.connect(this.ctx.destination);
+        kick.start(0);
+      } catch {}
+      this.ctx.resume().catch(() => {});
+    }
+    return true;
+  }
+
+  _onStateChange() {
+    const ready = this.ready;
+    if (ready && this._pending.length) {
+      const now = performance.now();
+      const jobs = this._pending.splice(0);
+      for (const job of jobs) if (now - job.t < 600) job.fn();
+    }
+    this.onStateChange?.(ready);
+  }
+
+  _defer(fn) {
+    if (!this.enabled || !this.ctx || this.ctx.state === "running") return false;
+    this._pending.push({ t: performance.now(), fn });
+    if (this._pending.length > 2) this._pending.shift();
     return true;
   }
 
@@ -130,14 +162,22 @@ export class PyroAudioEngine {
   }
 
   /** The lifting charge firing the shell out of its mortar. The climb itself is silent, as it is from the crowd. */
-  lift({ pan = 0, power = 0.3, distance = 300, near = false }) {
-    if (!this.ready) return;
+  lift(opts = {}) {
+    if (!this.ready) {
+      if (opts.near) this._defer(() => this.lift(opts));
+      return;
+    }
+    const { pan = 0, power = 0.3, distance = 300, near = false } = opts;
     this._play(pick(LAUNCH), { at: this._delay(distance, near), gain: (near ? 0.8 : 0.3) * (0.7 + power * 0.5), rate: (1.05 - power * 0.3) * (0.92 + Math.random() * 0.16), pan, freq: near ? 9000 : 3200, send: 0.18 });
   }
 
   /** Shell burst: sharp up close, air-absorbed thud far away, chest-deep weight for big shells, then the echo. */
-  burst({ pan = 0, power = 0.35, distance = 300, near = false }) {
-    if (!this.ready) return;
+  burst(opts = {}) {
+    if (!this.ready) {
+      if (opts.near) this._defer(() => this.burst(opts));
+      return;
+    }
+    const { pan = 0, power = 0.35, distance = 300, near = false } = opts;
     const at = this._delay(distance, near), air = Math.exp(-distance / 420), rate = (1.24 - power * 0.6) * (0.94 + Math.random() * 0.12);
     const level = (near ? 1 : 0.52) * (0.5 + power * 0.62), name = pick(near ? NEAR.slice(2) : NEAR);
     this._play(name, { at, gain: level * 1.2, rate, pan, freq: near ? 15000 : 1500 + air * 9000, send: 0.3 });
@@ -154,22 +194,35 @@ export class PyroAudioEngine {
     else if (kind === "report") this.burst({ pan, distance, near, power: 0.35 * gain });
   }
 
-  /** Great bell stroke. The fireworks are held down while it speaks and return slowly as it rings away. */
+  /** Great bell stroke with a compact ~6.5s tail. Fireworks duck while it speaks and return as it fades. */
   strikeBell(power = 0.5, level = 1) {
     const buffer = this.samples.bell;
     if (!this.ready || !buffer) return;
     const { ctx } = this, t = ctx.currentTime, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
+    const peak = (0.75 + power * 0.45) * level;
     source.buffer = buffer;
     filter.type = "lowpass";
     filter.frequency.value = 1400 + power * 7000; // a soft stroke wakes fewer overtones
-    g.gain.value = (0.75 + power * 0.45) * level;
+    g.gain.setValueAtTime(peak, t);
+    g.gain.setValueAtTime(peak, t + BELL_HOLD);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.005), t + BELL_TAIL - 0.5);
+    g.gain.linearRampToValueAtTime(0, t + BELL_TAIL);
     source.connect(filter).connect(g).connect(this.master);
-    source.start();
-    this.bells.push(g);
-    if (this.bells.length > BELLS) this.bells.shift().gain.setTargetAtTime(0, t, 0.4);
+    source.start(t);
+    source.stop(t + BELL_TAIL + 0.05);
+    const bell = { source, gain: g };
+    this.bells.push(bell);
+    source.onended = () => { this.bells = this.bells.filter((b) => b !== bell); };
+    if (this.bells.length > BELLS) {
+      const old = this.bells.shift();
+      old.gain.gain.cancelScheduledValues(t);
+      old.gain.gain.setValueAtTime(Math.max(0.0001, old.gain.gain.value), t);
+      old.gain.gain.setTargetAtTime(0, t, 0.15);
+      try { old.source.stop(t + 0.6); } catch {}
+    }
     const duck = this.fireworks.gain;
     duck.cancelScheduledValues(t);
     duck.setTargetAtTime(0.16, t, 0.03);
-    duck.setTargetAtTime(1, t + 5, 3);
+    duck.setTargetAtTime(1, t + 2.5, 1.1);
   }
 }

@@ -198,7 +198,19 @@ async function bootstrap() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
   };
-  say(touch ? "点夜空放烟花 · 上下滑动打开菜单" : "点夜空放烟花 · 移到屏幕边缘打开菜单");
+  const defaultHint = touch ? "点夜空放烟花 · 上下滑动打开菜单" : "点夜空放烟花 · 移到屏幕边缘打开菜单";
+  const tapSoundHint = "轻点屏幕开启声音并放烟花";
+  say(defaultHint);
+
+  // Start AudioContext and pre-decode samples immediately so browsers allowing autoplay play on entry
+  // and strict mobile browsers have decoded buffers ready for the very first tap.
+  audio.onStateChange = (ready) => {
+    if (ready && hint.textContent === tapSoundHint) hint.classList.remove("is-visible");
+  };
+  audio.unlock();
+  setTimeout(() => {
+    if (audio.enabled && !audio.ready && onStage() && !panelOpen()) say(tapSoundHint);
+  }, 250);
 
   new PressController({
     surface: engine.container, engine, audio,
@@ -212,7 +224,13 @@ async function bootstrap() {
     setDrawer(false);
     setWish(false);
   });
-  for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => audio.unlock(), { passive: true });
+  for (const type of ["touchstart", "touchend", "pointerdown", "click", "keydown"]) {
+    addEventListener(type, () => { if (audio.enabled) audio.unlock(); }, { passive: true, capture: true });
+  }
+  const resumeAudio = () => { if (!document.hidden && audio.enabled) audio.unlock(); };
+  document.addEventListener("visibilitychange", resumeAudio);
+  addEventListener("pageshow", resumeAudio);
+  document.addEventListener("WeixinJSBridgeReady", () => { if (audio.enabled) audio.unlock(); }, { once: true });
 
   // ---- preferences ----
   const sound = $("toggle-sound"), calm = $("toggle-calm");
