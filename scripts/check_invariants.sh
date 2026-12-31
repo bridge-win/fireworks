@@ -107,6 +107,10 @@ if ! grep -q "prefers-reduced-motion" public/styles/tokens.css; then
   echo "FAIL: prefers-reduced-motion missing from tokens.css."
   exit 1
 fi
+if grep -rnE "class=\"(topbar|countdown-pill|dock-btn)|btn-ignite|btn-quick|has\(\"debug\"\)|__stage" public/src public/index.html; then
+  echo "FAIL: The retired toolbar, launch buttons or debug hook came back."
+  exit 1
+fi
 echo "OK: Anti-slop & accessibility tokens verified."
 
 echo "=== [4/5] Checking Required Files & Local Imports ==="

@@ -14,6 +14,20 @@ export class BellKeeper {
     setInterval(() => this._tick(), 1000);
   }
 
+  /** Turning the timed bells off also silences a round in progress. */
+  setAuto(on) {
+    this.auto = on;
+    if (on) return;
+    clearTimeout(this.ringing);
+    this.ringing = null;
+  }
+
+  /** The next timed bell in words, e.g. "05:00 晨钟". */
+  get upcoming() {
+    const { at, name } = this.next, time = new Date(at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return name.includes(":") ? name : `${time} ${name}`;
+  }
+
   _tick() {
     const now = Date.now();
     if (now < this.next.at) return;
@@ -48,7 +62,7 @@ export class BellKeeper {
     const stroke = () => {
       this._strike(i % 18 === 17 ? 0.9 : 0.6, night ? 0.4 : 1);
       i++;
-      this._say(event.name, event.strikes > 1 ? `${i} / ${event.strikes}` : event.blessing, 9);
+      this._say(event.name, i === 1 || i === event.strikes ? event.blessing : `第 ${i} 声`, 9);
       this.ringing = i < event.strikes ? setTimeout(stroke, strokeGap(i - 1, event.strikes, event.name) * 1000) : null;
     };
     stroke();

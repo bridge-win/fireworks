@@ -178,12 +178,12 @@ async function bootstrap() {
 
   // ---- bell & sky ----
   const keeper = new BellKeeper({ engine, audio, blessings: contract.blessing_messages }), bellBtn = $("btn-bell");
-  $("toggle-bell").addEventListener("change", (e) => { keeper.auto = e.target.checked; });
+  $("toggle-bell").addEventListener("change", (e) => { keeper.setAuto(e.target.checked); });
   const visitBell = (on) => {
     engine.besideBell = on;
     bellBtn.setAttribute("aria-pressed", String(on));
     bellBtn.textContent = on ? "看烟花" : "敲钟";
-    if (on) say("点一下大钟");
+    if (on) say(keeper.auto ? `点一下大钟祈福 · 下次钟鸣 ${keeper.upcoming}` : "点一下大钟祈福");
   };
   bellBtn.addEventListener("click", () => {
     audio.unlock();
@@ -261,8 +261,6 @@ async function bootstrap() {
     } else if (e.key.toLowerCase() === "g") switchTab(onStage() ? "gallery" : "stage");
     else if (e.key.toLowerCase() === "m") sound.click();
   });
-
-  if (new URLSearchParams(location.search).has("debug")) window.__stage = { engine, audio, keeper, studio };
 }
 
 bootstrap();

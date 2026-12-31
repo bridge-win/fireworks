@@ -2,6 +2,7 @@
  * When the bell rings by itself. Pure functions, no I/O.
  * - 108 = 12 months + 24 solar terms + 72 pentads; rung at New Year and Spring Festival midnight
  *   in the traditional "18 quick, 18 slow, 18 even, twice" order.
+ * - Solar-term days and lunar festivals lend their name to every bell of that day.
  * - Dawn (05:00) and dusk (19:00) bells ring one 18-stroke round; solar terms ring 24 at the exact moment.
  */
 const HOUR = 3600e3;
@@ -24,7 +25,8 @@ export function solarLongitude(ms) {
 
 /** The first solar term strictly after `ms`: {at, name}. */
 export function nextSolarTerm(ms) {
-  const index = (Math.floor(solarLongitude(ms) / 15) + 1) % 24, target = index * 15;
+  // One second of slack keeps rounding from returning the term that has just begun.
+  const index = (Math.floor(solarLongitude(ms + 1000) / 15) + 1) % 24, target = index * 15;
   const gap = (t) => ((target - solarLongitude(t) + 540) % 360) - 180;
   let t = ms;
   for (let i = 0; i < 8; i++) t += (gap(t) / 360) * 365.2422 * 864e5;
@@ -50,23 +52,34 @@ export function lunarDate(date) {
   }
 }
 
+const FESTIVALS = { "1-15": "元宵", "2-2": "龙抬头", "4-8": "浴佛节", "5-5": "端午", "7-7": "七夕", "8-15": "中秋", "9-9": "重阳", "12-8": "腊八" };
+
+/** The festival or solar term a local date is known by, or "". */
+export function dayName(date) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()), end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const lunar = lunarDate(date), eve = lunarDate(end), term = nextSolarTerm(start.getTime() - 1);
+  if (eve?.month === "1" && eve.day === 1) return "除夕";
+  if (lunar?.month === "1" && lunar.day === 1) return "春节";
+  return FESTIVALS[`${lunar?.month}-${lunar?.day}`] || (term.at < end.getTime() ? term.name : "");
+}
+
 /** What a given local whole hour should ring. */
 export function hourEvent(date) {
   const h = date.getHours(), lunar = lunarDate(date);
   if (h === 0 && date.getMonth() === 0 && date.getDate() === 1) return { name: `${date.getFullYear()} 新年钟声`, strikes: 108, blessing: "辞旧迎新，岁岁平安" };
   if (h === 0 && lunar?.month === "1" && lunar.day === 1) return { name: "春节 · 除夕钟声", strikes: 108, blessing: "爆竹声中一岁除" };
-  const holy = lunar?.day === 1 ? "初一 · " : lunar?.day === 15 ? "十五 · " : "";
+  const special = dayName(date), day = special ? `${special} · ` : "", holy = day || (lunar?.day === 1 ? "初一 · " : lunar?.day === 15 ? "十五 · " : "");
   if (h === 5) return { name: `${holy}晨钟`, strikes: 18, blessing: "晨钟破晓，万象更新" };
   if (h === 19) return { name: `${holy}暮钟`, strikes: 18, blessing: "暮钟归心，阖家安宁" };
   const branch = SHICHEN[Math.floor(((h + 1) % 24) / 2)];
-  return h % 2 ? { name: `${branch}时`, strikes: 3, blessing: `${branch}时已至，平安喜乐` } : { name: `${h}:00 整点`, strikes: 1, blessing: "钟声一响，烦恼清" };
+  return h % 2 ? { name: `${day}${branch}时`, strikes: 3, blessing: `${branch}时已至，平安喜乐` } : { name: `${day}${h}:00 整点`, strikes: 1, blessing: "钟声一响，烦恼清" };
 }
 
 /** Next automatic ringing after `now` (ms): {at, name, strikes, blessing}. */
 export function nextRinging(now) {
-  const top = new Date(now);
-  top.setMinutes(0, 0, 0);
-  const at = top.getTime() + HOUR, term = nextSolarTerm(now);
+  // Subtract instead of setMinutes(): that would jump back an hour when daylight saving ends.
+  const d = new Date(now), into = d.getMinutes() * 6e4 + d.getSeconds() * 1000 + d.getMilliseconds();
+  const at = now - into + HOUR, term = nextSolarTerm(now);
   if (term.at < at) return { at: term.at, name: `今日${term.name}`, strikes: 24, blessing: `${term.name}到，顺时纳福` };
   return { at, ...hourEvent(new Date(at)) };
 }

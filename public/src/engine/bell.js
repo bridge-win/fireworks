@@ -62,7 +62,7 @@ export class YongleBell {
       const p = geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i), fall = geometry === rim ? 1 : Math.max(0, 1 - y / 0.9) ** 2, wave = Math.cos(Math.atan2(z, x) * 8) * fall;
-        p.setXYZ(i, x * (1 + wave * 0.012), y - (0.5 + wave * 0.5) * 0.24 * fall, z * (1 + wave * 0.012));
+        p.setXYZ(i, x * (1 + wave * 0.006), y - (0.5 + wave * 0.5) * 0.12 * fall, z * (1 + wave * 0.006));
       }
       geometry.computeVertexNormals();
     }

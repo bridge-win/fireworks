@@ -1,9 +1,9 @@
 /** Effect picker: tap an effect to hold it "in hand", switch theme, fine-tune if wanted. */
 
-const pct = (v) => `${Math.round(v * 100)}%`, times = (v) => `${v.toFixed(2)}×`;
+const pct = (v) => `${Math.round(v * 100)}%`;
 const SLIDERS = {
-  rate: [times, "launchRate"], scale: [times, "burstScale"], trail: [pct, "trailFactor"],
-  gravity: [(v) => `${v.toFixed(2)}g`, "gravityFactor"], crackle: [pct, "crackleIntensity"], volume: [pct, null],
+  rate: [pct, "launchRate"], scale: [pct, "burstScale"], trail: [pct, "trailFactor"],
+  gravity: [pct, "gravityFactor"], crackle: [pct, "crackleIntensity"], volume: [pct, null],
 };
 const $ = (id) => document.getElementById(id);
 
@@ -72,9 +72,9 @@ export class PyroStudio {
   }
 
   _credits() {
-    const { audio_credits: audio, scene_credits: scenes } = this.contract;
-    const rows = [...audio.map((c) => [c.files.join("、"), c]), [`${Object.values(scenes.files).join("、")} (Poly Haven)`, scenes]];
-    $("credits").innerHTML = rows.map(([name, c]) => `<li><a href="${c.source_url}" target="_blank" rel="noopener noreferrer">${name}</a> · ${c.license}</li>`).join("");
+    // Only licences that require attribution are shown; public-domain sources stay in the contract.
+    const owed = this.contract.audio_credits.filter((c) => c.license.startsWith("CC BY"));
+    $("credits").innerHTML = owed.map((c) => `<li>钟声：<a href="${c.source_url}" target="_blank" rel="noopener noreferrer">${c.files.join("、")}</a> · ${c.license}</li>`).join("");
   }
 
   applyPreset(presetId, { firePreview = true } = {}) {

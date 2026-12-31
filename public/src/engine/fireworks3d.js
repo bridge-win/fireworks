@@ -40,7 +40,7 @@ export class Fireworks3DEngine {
     this.nextBeat = 0.4;
     this.blessing = 0;
     this.quietUntil = 0;
-    this.yaw = this.targetYaw = 0;
+    this.yaw = this.targetYaw = this.bellYaw = 0;
     this.pitch = this.targetPitch = 0;
     this.closeUp = this.targetCloseUp = 0; // 0 = whole sky, 1 = beside the bell
     this.running = true;
@@ -104,7 +104,6 @@ export class Fireworks3DEngine {
     this.pyro.uniforms.uRes.value.set(pw, ph);
     // The bell hangs low over the water between the shore and the barges.
     this.portrait = portrait;
-    this.bell.group.position.set(0, 0.9, this.dist * 0.44);
     this.bell.group.scale.setScalar(lerp(1.5, 1.75, portrait));
   }
 
@@ -423,12 +422,22 @@ export class Fireworks3DEngine {
     this.pitch += (this.targetPitch - this.pitch) * ease;
     this.closeUp += (this.targetCloseUp - this.closeUp) * (1 - Math.exp(-dt * 2.2));
     this.shake *= Math.exp(-dt * 5.5);
+    this._placeBell(ease);
     const { yaw, dist, portrait } = this, j = this.shake, t = now * 0.001, k = this.closeUp, u = k * k * (3 - 2 * k), bell = this.bell.group.position;
     const around = (o, x, z) => [o.x + x * Math.cos(yaw) + z * Math.sin(yaw), o.z + z * Math.cos(yaw) - x * Math.sin(yaw)];
     const [wx, wz] = around({ x: 0, z: 0 }, 0, dist), [cx, cz] = around(bell, lerp(8, 1.5, portrait), lerp(22, 29, portrait)), [lx, lz] = around(bell, lerp(3.2, 0.4, portrait), 0);
     this.camera.position.set(lerp(wx, cx, u) + Math.sin(t * 71) * j * 0.6, lerp(7 + this.pitch * 30, 3 + Math.max(0, this.pitch) * 8, u) + Math.sin(t * 83) * j * 0.6, lerp(wz, cz, u));
     this.camera.lookAt(lerp(0, lx, u) + Math.sin(t * 59) * j * 0.5, lerp(this.lookY, lerp(11.2, 13, portrait), u) + Math.sin(t * 67) * j * 0.6, lerp(0, lz, u));
     this.camera.updateMatrixWorld();
+  }
+
+  /** The bell drifts round with an orbiting visitor, so it never leaves the frame; up close it stands still. */
+  _placeBell(ease) {
+    const home = Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2, reach = lerp(lerp(0.42, 0.16, this.portrait), 1, this.closeUp), z = this.dist * 0.44;
+    if (this.besideBell) this.bellYaw += (home - this.bellYaw) * ease;
+    this.bellYaw = clamp(this.bellYaw, this.yaw - reach, this.yaw + reach);
+    this.bell.group.position.set(Math.sin(this.bellYaw) * z, 0.9, Math.cos(this.bellYaw) * z);
+    this.bell.group.rotation.y = this.bellYaw;
   }
 
   get besideBell() {
