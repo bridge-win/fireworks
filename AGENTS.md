@@ -2,7 +2,7 @@
 
 ## Core Rules
 - Single source of truth: `shared/contract.json` owns tokens, shells, 2027 presets, and verified gallery entries. Never duplicate or hardcode diverging copies in UI code.
-- Zero-bloat architecture: pure static ES modules (`public/`) + Three.js importmap + Web Audio API; deployable directly to Cloudflare Workers Static Assets (`wrangler.toml`).
+- Zero-bloat architecture: pure static ES modules (`public/`) + vendored Three.js + Web Audio API; deployable directly to Cloudflare Workers Static Assets (`wrangler.toml`).
 - Doc budget: max 5 `.md` files in repo; `AGENTS.md` <= 80 lines and <= 12 KB.
 - Always update `TODO.spec` before coding and clear it to empty after verification.
 
@@ -12,6 +12,7 @@
 - Reserve `backdrop-filter` glass strictly for floating overlays (HUD bar, studio drawer, lightbox modal); never on static gallery cards.
 - Use `font-variant-numeric: tabular-nums` on all countdowns, counters, and sliders.
 - Support Calm Mode (`data-calm="true"`), `prefers-reduced-motion`, and keyboard navigation (`Space`, `G`, `M`, `Esc`).
+- Every shell must be heard on lift-off and on burst; new effects need a design in `shells.js` and an entry in the contract.
 
 ## Verification Commands
 ```bash

@@ -1,0 +1,96 @@
+/** HDR pipeline: half-float scene → 6-level dual-filter bloom → filmic composite with dithering. */
+import * as THREE from "three";
+
+const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+const DOWN = /* glsl */ `
+  uniform sampler2D tex; uniform vec2 texel; uniform float first; varying vec2 vUv;
+  vec3 s(float x, float y) { vec3 c = min(texture2D(tex, vUv + vec2(x, y) * texel).rgb, vec3(40.0)); return c; }
+  vec3 box(vec3 a, vec3 b, vec3 c, vec3 d) {
+    vec3 m = (a + b + c + d) * 0.25;
+    return first > 0.5 ? m / (1.0 + max(m.r, max(m.g, m.b)) * 0.12) : m;
+  }
+  void main() {
+    vec3 a=s(-2.,2.), b=s(0.,2.), c=s(2.,2.), d=s(-2.,0.), e=s(0.,0.), f=s(2.,0.), g=s(-2.,-2.), h=s(0.,-2.), i=s(2.,-2.);
+    vec3 j=s(-1.,1.), k=s(1.,1.), l=s(-1.,-1.), m=s(1.,-1.);
+    gl_FragColor = vec4(box(j,k,l,m)*0.5 + (box(a,b,d,e)+box(b,c,e,f)+box(d,e,g,h)+box(e,f,h,i))*0.125, 1.0);
+  }
+`;
+const UP = /* glsl */ `
+  uniform sampler2D tex; uniform vec2 texel; uniform float gain; varying vec2 vUv;
+  vec3 s(float x, float y) { return texture2D(tex, vUv + vec2(x, y) * texel).rgb; }
+  void main() {
+    vec3 c = s(0.,0.)*4. + (s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*2. + s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.);
+    gl_FragColor = vec4(c / 16.0 * gain, 1.0);
+  }
+`;
+const FINAL = /* glsl */ `
+  uniform sampler2D tex, bloom; uniform float uExposure, uBloom, uSeed; varying vec2 vUv;
+  float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
+  void main() {
+    vec3 c = texture2D(tex, vUv).rgb + texture2D(bloom, vUv).rgb * uBloom;
+    vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.42;
+    c *= uExposure;
+    float peak = max(c.r, max(c.g, c.b)); // roll off to white only when truly overexposed
+    c = mix(c, vec3(peak), smoothstep(2.5, 14.0, peak) * 0.55);
+    c = 1.0 - exp(-c);
+    c = pow(c, vec3(1.0 / 2.2)) + (rnd(gl_FragCoord.xy) - 0.5) / 160.0;
+    gl_FragColor = vec4(c, 1.0);
+  }
+`;
+
+export class HdrPipeline {
+  constructor(renderer, levels = 6) {
+    this.renderer = renderer;
+    this.levels = levels;
+    const options = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.scene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    this.down = Array.from({ length: levels }, () => new THREE.WebGLRenderTarget(4, 4, options));
+    const pass = (fragmentShader, uniforms, extra) =>
+      new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
+    this.downMat = pass(DOWN, { tex: { value: null }, texel: { value: new THREE.Vector2() }, first: { value: 0 } });
+    this.upMat = pass(UP, { tex: { value: null }, texel: { value: new THREE.Vector2() }, gain: { value: 1 } }, {
+      transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    });
+    this.finalMat = pass(FINAL, {
+      tex: { value: this.scene.texture }, bloom: { value: this.down[0].texture },
+      uExposure: { value: 1 }, uBloom: { value: 0.16 }, uSeed: { value: 0 },
+    });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalMat);
+    this.quad.frustumCulled = false;
+    this.quadScene = new THREE.Scene().add(this.quad);
+    this.camera = new THREE.Camera();
+  }
+
+  setSize(w, h) {
+    this.scene.setSize(w, h);
+    this.down.forEach((rt, i) => rt.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
+  }
+
+  _draw(material, target) {
+    this.quad.material = material;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.quadScene, this.camera);
+  }
+
+  finish() {
+    const autoClear = this.renderer.autoClear;
+    this.renderer.autoClear = false;
+    let source = this.scene;
+    this.down.forEach((rt, i) => {
+      this.downMat.uniforms.tex.value = source.texture;
+      this.downMat.uniforms.texel.value.set(1 / source.width, 1 / source.height);
+      this.downMat.uniforms.first.value = i === 0 ? 1 : 0;
+      this._draw(this.downMat, rt);
+      source = rt;
+    });
+    for (let i = this.levels - 1; i > 0; i--) {
+      this.upMat.uniforms.tex.value = this.down[i].texture;
+      this.upMat.uniforms.texel.value.set(1 / this.down[i].width, 1 / this.down[i].height);
+      this.upMat.uniforms.gain.value = 0.92;
+      this._draw(this.upMat, this.down[i - 1]);
+    }
+    this.finalMat.uniforms.uSeed.value = Math.random() * 10;
+    this._draw(this.finalMat, null);
+    this.renderer.autoClear = autoClear;
+  }
+}

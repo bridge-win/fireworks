@@ -5,10 +5,19 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 /styles/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: no-cache
 
 /src/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: no-cache
 
 /data/contract.json
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/vendor/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/audio/*
+  Cache-Control: public, max-age=2592000
+
+/gallery/*
+  Cache-Control: public, max-age=2592000

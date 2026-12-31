@@ -1,24 +1,16 @@
 # fireworks.xvis.cc
 
-3D interactive New Year blessing fireworks stage + curated global real-world fireworks gallery, built for one-command Cloudflare Workers Static Assets deployment.
+Interactive 3D New Year fireworks with a strikeable Yongle Bell, plus a gallery of real shows. Pure static ES modules on Cloudflare Workers Static Assets.
 
-## Repo Map
-- `shared/contract.json` — Single source of truth for design tokens, 13 pyrotechnic shells, 5 2027 blessing presets, and 10 verified real-world displays.
-- `public/index.html` — Application shell (`3D 动画烟花` + `全球实景画廊`) with quick-launch bar & `2027` Katamono text shell.
-- `public/styles/` — `tokens.css` (OKLCH/tinted dark system, Calm Mode) & `app.css`.
-- `public/src/engine/` — `fireworks3d.js` (Three.js HDR Bloom + 3D skyline/water + shockwave ring + 2D fallback), `shells.js` (13 shells + 3D text shell), `audio.js` (procedural Web Audio).
-- `public/src/ui/` — `studio.js` (customizer & blessing wishes) & `gallery.js` (filterable gallery & lightbox).
-- `wrangler.toml` & `scripts/deploy_cf.sh` — Default Cloudflare Workers Static Assets deployment for `fireworks.xvis.cc`.
-- `scripts/check_invariants.sh` — Automated doc budget, contract, WCAG contrast, and bundle size gate.
+## Repo map
+- `shared/contract.json` — single source of truth: tokens, 28 shells, presets, skylines, gallery, audio credits.
+- `public/src/engine/` — `fireworks3d.js` (director, camera, presses), `pyro.js` (GPU stars/embers/smoke), `shells.js` (effect designs, sky text), `world.js` (sky, skylines, water), `post.js` (HDR bloom), `bell.js` + `bell-calendar.js` (bell model, ringing times), `audio.js`.
+- `public/src/ui/` — `press.js` (force/hold input), `bell-keeper.js`, `studio.js`, `gallery.js`.
+- `public/vendor/` Three.js r170 · `public/audio/` public-domain recordings · `public/gallery/` CC-licensed photos (credits in the contract).
 
-## Local Preview & Cloudflare Deploy
+## Commands
 ```bash
-# 1. Verify all invariants
-bash scripts/check_invariants.sh
-
-# 2. Local preview
-python3 -m http.server 8787 --directory public
-
-# 3. One-command Cloudflare production deploy (https://fireworks.xvis.cc)
-bash scripts/deploy_cf.sh
+bash scripts/check_invariants.sh                      # contract, contrast, budgets
+python3 -m http.server 8787 --directory public        # preview; add ?debug for window.__stage
+bash scripts/deploy_cf.sh                             # production deploy
 ```

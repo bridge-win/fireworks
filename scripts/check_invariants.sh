@@ -16,10 +16,10 @@ public_path = pathlib.Path("public/data/contract.json")
 data = json.loads(contract_path.read_text(encoding="utf-8"))
 assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/contract.json out of sync"
 
-assert len(data["shells"]) == 20, f"Expected 20 shells, got {len(data['shells'])}"
+assert len(data["shells"]) >= 28, f"Expected at least 28 shells, got {len(data['shells'])}"
 assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
 assert len(data["skylines"]) == 4, f"Expected 4 skylines, got {len(data['skylines'])}"
-assert len(data["gallery"]) == 10, f"Expected 10 gallery entries, got {len(data['gallery'])}"
+assert len(data["gallery"]) >= 20, f"Expected at least 20 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
 preset_ids = {p["id"] for p in data["blessing_presets"]}
@@ -31,11 +31,19 @@ for p in data["blessing_presets"]:
         assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
 
 for g in data["gallery"]:
-    assert len(g["youtube_video_id"]) == 11, f"Invalid YouTube ID in {g['id']}"
+    if g["category"] == "photo":
+        assert g["credit"], f"Missing photo credit in {g['id']}"
+        assert (pathlib.Path("public") / g["image_url"]).is_file(), f"Missing photo {g['image_url']}"
+    else:
+        assert len(g["youtube_video_id"]) == 11, f"Invalid YouTube ID in {g['id']}"
     assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
     assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
 
-print("OK: contract.json schema & referential integrity verified (20 shells, 8 presets, 4 skylines, 10 gallery).")
+designs = pathlib.Path("public/src/engine/shells.js").read_text(encoding="utf-8")
+for sid in shell_ids:
+    assert f"\n  {sid}(b) {{" in designs, f"Shell {sid} has no 3D design"
+
+print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(skyline_ids)} skylines, {len(data['gallery'])} gallery).")
 
 def rel_lum(hex_str):
     h = hex_str.lstrip("#")
@@ -103,6 +111,15 @@ for f in \
   public/src/engine/audio.js \
   public/src/engine/shells.js \
   public/src/engine/fireworks3d.js \
+  public/src/engine/pyro.js \
+  public/src/engine/world.js \
+  public/src/engine/post.js \
+  public/src/engine/bell.js \
+  public/src/engine/bell-calendar.js \
+  public/src/ui/press.js \
+  public/src/ui/bell-keeper.js \
+  public/vendor/three.module.min.js \
+  public/audio/boom1.mp3 \
   public/src/ui/studio.js \
   public/src/ui/gallery.js \
   public/data/contract.json \

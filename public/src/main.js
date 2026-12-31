@@ -1,313 +1,197 @@
-/**
- * App Bootstrap & Orchestration — fireworks.xvis.cc
- */
-
+/** App bootstrap — fireworks.xvis.cc */
 import { PyroAudioEngine } from "./engine/audio.js";
 import { Fireworks3DEngine } from "./engine/fireworks3d.js";
-import { PyroStudio } from "./ui/studio.js";
+import { BellKeeper } from "./ui/bell-keeper.js";
 import { RealGallery } from "./ui/gallery.js";
+import { PressController } from "./ui/press.js";
+import { PyroStudio } from "./ui/studio.js";
+
+const IDLE_MS = 2600;
+const $ = (id) => document.getElementById(id);
+
+function showFatal(title, detail) {
+  $("fireworks-canvas-wrap").innerHTML = `
+    <div class="state-box stage-error">
+      <h3 class="state-title">${title}</h3>
+      <p class="state-desc">${detail}</p>
+      <button type="button" class="btn-secondary" onclick="location.reload()">重新加载</button>
+    </div>`;
+}
+
+function startCountdown(contract, onArrive) {
+  const spring = contract.app.lunar_new_year_2027;
+  const targets = [
+    { at: new Date(2027, 0, 1).getTime(), label: "距 2027 跨年", rows: ["2027", "新年快乐"] },
+    { at: new Date(spring.date).getTime(), label: `距${spring.zodiac_zh}春节`, rows: ["2027", "春节快乐"] },
+  ];
+  const pad = (n) => String(n).padStart(2, "0");
+  let target = targets.find((t) => t.at > Date.now());
+  const tick = () => {
+    if (target && Date.now() >= target.at) {
+      onArrive(target.rows);
+      target = targets.find((t) => t.at > Date.now());
+    }
+    if (!target) {
+      $("countdown-label").parentElement.hidden = true;
+      return;
+    }
+    const s = Math.floor((target.at - Date.now()) / 1000), days = Math.floor(s / 86400);
+    $("countdown-label").textContent = target.label;
+    $("countdown-value").textContent = `${days ? `${days}天 ` : ""}${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
 
 async function bootstrap() {
-  const galleryState = document.getElementById("gallery-state");
   let contract;
-
   try {
     const res = await fetch("./data/contract.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     contract = await res.json();
   } catch (err) {
-    if (galleryState) {
-      galleryState.innerHTML = `
-        <div class="state-box">
-          <h3 class="state-title">数据加载失败</h3>
-          <p class="state-desc">无法读取 contract.json，请检查网络连接或本地服务器配置。</p>
-          <button type="button" class="btn-secondary" onclick="location.reload()">重试加载</button>
-        </div>
-      `;
-    }
     console.error("Failed to load contract.json:", err);
+    showFatal("数据加载失败", "请检查网络后重试。");
     return;
   }
 
+  const { body } = document;
+  const nowPlaying = $("now-playing"), toast = $("wish-toast");
+  let toastTimer;
+  const showWish = (text) => {
+    toast.textContent = text;
+    toast.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4200);
+  };
+
   const audio = new PyroAudioEngine();
-  const stageWrap = document.getElementById("fireworks-canvas-wrap");
-  const themeEl = document.getElementById("telemetry-theme");
-  const statsEl = document.getElementById("telemetry-stats");
-  const wishToast = document.getElementById("wish-toast");
-  const hintEl = document.getElementById("stage-hint");
-
-  let wishTimer = null;
-  const showWish = (msg) => {
-    if (!wishToast) return;
-    wishToast.textContent = `✦ ${msg}`;
-    wishToast.classList.add("is-visible");
-    clearTimeout(wishTimer);
-    wishTimer = setTimeout(() => wishToast.classList.remove("is-visible"), 4200);
-  };
-
   const engine = new Fireworks3DEngine({
-    container: stageWrap,
+    container: $("fireworks-canvas-wrap"),
     contract,
     audio,
-    onStats: ({ particles, launched, renderer }) => {
-      if (statsEl) {
-        statsEl.textContent = `${renderer} · 粒子 ${particles.toLocaleString()} · 已升空 ${launched}`;
-      }
+    onNowPlaying: (shell) => {
+      nowPlaying.firstElementChild.textContent = `${shell.name_zh} · ${shell.origin_zh}`;
+      nowPlaying.lastElementChild.textContent = shell.blessing_zh;
     },
   });
+  try {
+    engine.init();
+  } catch (err) {
+    console.error("WebGL2 init failed:", err);
+    showFatal("当前浏览器无法启用 3D 夜空", "请开启硬件加速或更换新版浏览器；上方「实景」仍可浏览。");
+  }
+  const live = Boolean(engine.bell);
 
-  await engine.init();
-
-  const studio = new PyroStudio({
-    contract,
-    engine,
-    audio,
-    onThemeChange: (name) => {
-      if (themeEl) themeEl.textContent = name;
-    },
-    onWish: showWish,
-  });
-  studio.mount();
-
-  // Hide initial click hint after first interaction
-  stageWrap.addEventListener(
-    "pointerdown",
-    () => {
-      if (hintEl) hintEl.classList.add("is-hidden");
-    },
-    { once: true },
-  );
-
-  // Two-Tab Switcher
-  const tabBtns = document.querySelectorAll(".tab-btn");
-  const tabPanels = {
-    stage: document.getElementById("panel-stage"),
-    gallery: document.getElementById("panel-gallery"),
+  // ---- tabs & gallery (usable even without WebGL) ----
+  const panels = { stage: $("panel-stage"), gallery: $("panel-gallery") };
+  const switchTab = (name) => {
+    for (const btn of document.querySelectorAll(".tab-btn")) btn.setAttribute("aria-selected", String(btn.dataset.tab === name));
+    for (const [key, panel] of Object.entries(panels)) panel.classList.toggle("is-active", key === name);
+    if (live) engine.setRunning(name === "stage");
+    scrollTo({ top: 0, behavior: "instant" });
+    wake();
   };
+  for (const btn of document.querySelectorAll(".tab-btn")) btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 
-  const switchTab = (tabName) => {
-    tabBtns.forEach((btn) => {
-      const active = btn.dataset.tab === tabName;
-      btn.setAttribute("aria-selected", String(active));
-    });
-    tabPanels.stage.classList.toggle("is-active", tabName === "stage");
-    tabPanels.gallery.classList.toggle("is-active", tabName === "gallery");
-    engine.setRunning(tabName === "stage");
-    if (tabName === "gallery") {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+  // ---- auto-hide every control once the visitor stops touching or moving ----
+  const drawer = $("studio-drawer"), drawerToggle = $("btn-toggle-studio");
+  const setDrawer = (open) => {
+    drawer.classList.toggle("is-collapsed", !open);
+    drawer.inert = !open;
+    drawerToggle.setAttribute("aria-pressed", String(open));
   };
+  setDrawer(false);
+  let idleTimer;
+  const wake = () => {
+    body.classList.remove("is-idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      const typing = document.activeElement?.matches("input[type=text], input[type=search]");
+      if (typing || !panels.stage.classList.contains("is-active")) return wake();
+      setDrawer(false);
+      body.classList.add("is-idle");
+    }, IDLE_MS);
+  };
+  for (const type of ["pointermove", "pointerdown", "keydown", "wheel", "focusin"]) addEventListener(type, wake, { passive: true });
+  drawer.addEventListener("scroll", wake, { passive: true, capture: true });
+  wake();
 
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-  });
-
-  // Tab 2: Real Fireworks Gallery
+  let studio;
   const gallery = new RealGallery({
     items: contract.gallery,
-    onSimulatePreset: (presetId, titleZh) => {
+    onSimulatePreset: (presetId, title) => {
+      if (!live) return;
       switchTab("stage");
       audio.unlock();
       studio.applyPreset(presetId, { firePreview: true });
-      showWish(`正在 3D 舞台模拟「${titleZh}」同款焰火氛围`);
+      showWish(`${title} · 同款烟花`);
     },
   });
   gallery.mount();
+  if (!live) return;
 
-  // Floating Dock Actions
-  const salvoBtn = document.getElementById("btn-salvo");
-  if (salvoBtn) {
-    salvoBtn.addEventListener("click", () => {
-      engine.triggerGrandSalvo("2027");
-      showWish("2027 祈福齐射 · 愿新的一年万事顺遂、平安喜乐");
-    });
-  }
+  studio = new PyroStudio({
+    contract, engine, audio,
+    onWish: (text) => {
+      setDrawer(false);
+      engine.grandSalvo([text]);
+      showWish(`心愿已升空：${text}`);
+    },
+  });
+  studio.mount();
 
-  // Quick-Launch Signature Shells Bar
-  document.querySelectorAll(".quick-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      audio.unlock();
-      if (btn.dataset.quickText) {
-        engine.launchTextShell(btn.dataset.quickText, { x: 0, y: 24, z: -2 });
-        showWish(`点亮 ${btn.dataset.quickText} 专属祈福字幕弹`);
-      } else if (btn.dataset.quickShell) {
-        engine.launchAtTarget(
-          { x: (Math.random() - 0.5) * 18, y: 22 + Math.random() * 6, z: -4 },
-          { shellId: btn.dataset.quickShell, isMega: true, instant: false },
-        );
-      }
-    });
+  const keeper = new BellKeeper({ engine, audio, blessings: contract.blessing_messages });
+  $("toggle-bell").addEventListener("change", (e) => { keeper.auto = e.target.checked; });
+  new PressController({
+    surface: engine.container, igniteButton: $("btn-ignite"), engine, audio,
+    onBellPull: (power) => engine.bell.draw(power),
+    onBellRelease: (power) => keeper.strikeByHand(power),
+  });
+  addEventListener("pointerdown", () => setTimeout(() => $("stage-hint").classList.add("is-hidden"), 6000), { once: true });
+  for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => audio.unlock(), { passive: true });
+
+  // ---- buttons ----
+  $("btn-salvo").addEventListener("click", () => engine.grandSalvo(["2027", contract.blessing_messages[engine.blessing++ % contract.blessing_messages.length]]));
+  $("btn-quick-wish").addEventListener("click", () => {
+    setDrawer(true);
+    $("wish-input").focus();
+  });
+  drawerToggle.addEventListener("click", () => setDrawer(drawer.classList.contains("is-collapsed")));
+  $("btn-close-studio").addEventListener("click", () => setDrawer(false));
+
+  const soundBtn = $("btn-sound");
+  soundBtn.addEventListener("click", () => {
+    audio.setEnabled(!audio.enabled);
+    soundBtn.setAttribute("aria-pressed", String(audio.enabled));
+    soundBtn.querySelector("span").textContent = audio.enabled ? "音效开" : "已静音";
   });
 
-  const wishQuickBtn = document.getElementById("btn-quick-wish");
-  const drawer = document.getElementById("studio-drawer");
-  const studioToggleBtn = document.getElementById("btn-toggle-studio");
-
-  const setDrawerOpen = (open) => {
-    drawer.classList.toggle("is-collapsed", !open);
-    studioToggleBtn.setAttribute("aria-pressed", String(open));
+  const calm = $("toggle-calm");
+  const applyCalm = () => {
+    document.documentElement.dataset.calm = String(calm.checked);
+    engine.updateConfig({ calmMode: calm.checked });
   };
+  calm.checked = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  calm.addEventListener("change", applyCalm);
+  applyCalm();
 
-  if (studioToggleBtn) {
-    studioToggleBtn.addEventListener("click", () => {
-      const isCollapsed = drawer.classList.contains("is-collapsed");
-      setDrawerOpen(isCollapsed);
-    });
-  }
+  startCountdown(contract, (rows) => engine.grandSalvo(rows));
 
-  const drawerCloseBtn = document.getElementById("btn-close-studio");
-  if (drawerCloseBtn) {
-    drawerCloseBtn.addEventListener("click", () => setDrawerOpen(false));
-  }
-
-  if (wishQuickBtn) {
-    wishQuickBtn.addEventListener("click", () => {
-      setDrawerOpen(true);
-      const input = document.getElementById("wish-input");
-      if (input) setTimeout(() => input.focus(), 160);
-    });
-  }
-
-  // 3D Cinematic Orbit Tour Toggle
-  const orbitBtn = document.getElementById("btn-orbit");
-  let orbitOn = false;
-  if (orbitBtn) {
-    orbitBtn.addEventListener("click", () => {
-      orbitOn = !orbitOn;
-      engine.updateConfig({ orbitTour: orbitOn });
-      orbitBtn.setAttribute("aria-pressed", String(orbitOn));
-    });
-  }
-
-  // Sound Mute Toggle
-  const soundBtn = document.getElementById("btn-sound");
-  let soundOn = true;
-  if (soundBtn) {
-    soundBtn.addEventListener("click", () => {
-      audio.unlock();
-      soundOn = !soundOn;
-      audio.setEnabled(soundOn);
-      soundBtn.setAttribute("aria-pressed", String(soundOn));
-      soundBtn.querySelector("span").textContent = soundOn ? "音效开" : "已静音";
-    });
-  }
-
-  // Calm Mode Toggle (Stilva Design Invariant)
-  const calmBtn = document.getElementById("btn-calm");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let calmOn = reducedMotion;
-  const syncCalm = () => {
-    document.documentElement.dataset.calm = calmOn ? "true" : "false";
-    engine.updateConfig({ calmMode: calmOn });
-    if (calmBtn) {
-      calmBtn.setAttribute("aria-pressed", String(calmOn));
-    }
-  };
-  syncCalm();
-  if (calmBtn) {
-    calmBtn.addEventListener("click", () => {
-      calmOn = !calmOn;
-      syncCalm();
-    });
-  }
-
-  // Live 2027 New Year / Fire Goat Lunar New Year Countdown (tabular-nums)
-  const countdownLabel = document.getElementById("countdown-label");
-  const countdownVal = document.getElementById("countdown-value");
-  const nye2027 = new Date("2027-01-01T00:00:00").getTime();
-  const lny2027 = new Date(contract.app.lunar_new_year_2027.date).getTime();
-
-  const updateCountdown = () => {
-    const now = Date.now();
-    let target = nye2027;
-    let label = "距 2027 跨年";
-    if (now >= nye2027) {
-      target = lny2027;
-      label = `距 ${contract.app.lunar_new_year_2027.zodiac_zh}春节`;
-    }
-    const diff = Math.max(0, target - now);
-    const days = Math.floor(diff / 86400000);
-    const hrs = Math.floor((diff % 86400000) / 3600000);
-    const mins = Math.floor((diff % 3600000) / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-    const pad = (n) => String(n).padStart(2, "0");
-
-    if (countdownLabel) countdownLabel.textContent = label;
-    if (countdownVal) {
-      countdownVal.textContent =
-        days > 0
-          ? `${days}天 ${pad(hrs)}:${pad(mins)}:${pad(secs)}`
-          : `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-    }
-  };
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
-
-  // Idle UI Auto-Hide (hide all menus after 3.5s without touch/mouse/scroll/key on stage tab)
-  const appShell = document.querySelector(".app-shell");
-  let idleTimer = null;
-  const IDLE_HIDE_MS = 3500;
-
-  const isTyping = () => {
-    const tag = document.activeElement?.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA";
-  };
-
-  const canAutoHide = () =>
-    tabPanels.stage.classList.contains("is-active") &&
-    drawer.classList.contains("is-collapsed") &&
-    !gallery.isModalOpen() &&
-    !isTyping();
-
-  const scheduleIdleHide = () => {
-    clearTimeout(idleTimer);
-    if (!appShell) return;
-    if (!canAutoHide()) {
-      appShell.classList.remove("is-ui-hidden");
-      return;
-    }
-    idleTimer = setTimeout(() => {
-      if (canAutoHide()) {
-        appShell.classList.add("is-ui-hidden");
-      }
-    }, IDLE_HIDE_MS);
-  };
-
-  const wakeUI = () => {
-    if (!appShell) return;
-    appShell.classList.remove("is-ui-hidden");
-    scheduleIdleHide();
-  };
-
-  ["pointermove", "pointerdown", "touchstart", "touchmove", "wheel", "keydown"].forEach((evt) => {
-    window.addEventListener(evt, wakeUI, { passive: true });
-  });
-
-  tabBtns.forEach((btn) => btn.addEventListener("click", wakeUI));
-  if (studioToggleBtn) studioToggleBtn.addEventListener("click", wakeUI);
-  if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", wakeUI);
-
-  scheduleIdleHide();
-
-  // Keyboard Shortcuts
-  window.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  addEventListener("keydown", (e) => {
+    if (e.target.matches("input[type=text], input[type=search]")) return;
+    const onStage = panels.stage.classList.contains("is-active");
     if (e.key === "Escape") {
-      if (gallery.isModalOpen()) {
-        gallery.closeModal();
-      } else if (!drawer.classList.contains("is-collapsed")) {
-        setDrawerOpen(false);
-      }
-    } else if (e.code === "Space" && tabPanels.stage.classList.contains("is-active")) {
+      if (gallery.isModalOpen()) gallery.closeModal();
+      else setDrawer(false);
+    } else if (e.code === "Space" && onStage && !e.target.closest("button")) {
       e.preventDefault();
-      engine.triggerGrandSalvo();
-    } else if (e.key.toLowerCase() === "g") {
-      const next = tabPanels.stage.classList.contains("is-active") ? "gallery" : "stage";
-      switchTab(next);
-    } else if (e.key.toLowerCase() === "m") {
-      if (soundBtn) soundBtn.click();
-    }
+      if (!e.repeat) engine.grandSalvo(null);
+    } else if (e.key.toLowerCase() === "g") switchTab(onStage ? "gallery" : "stage");
+    else if (e.key.toLowerCase() === "m") soundBtn.click();
   });
+
+  if (new URLSearchParams(location.search).has("debug")) window.__stage = { engine, audio, keeper, studio };
 }
 
 bootstrap();

@@ -4,7 +4,7 @@
     "title_zh": "星焰 · 全球 3D 祈福烟花与实景画廊",
     "title_en": "fireworks.xvis.cc — 3D Pyrotechnic Stage & Global Real Gallery",
     "domain": "fireworks.xvis.cc",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "lunar_new_year_2027": {
       "date": "2027-02-06T00:00:00+08:00",
       "zodiac_zh": "丁未火羊年",
@@ -36,10 +36,26 @@
     "min_surface_ratio": 1.12
   },
   "skylines": [
-    { "id": "victoria_harbour", "name_zh": "维港摩天都会", "desc_zh": "滨水现代高楼群与璀璨窗灯" },
-    { "id": "sydney_harbour", "name_zh": "悉尼海港大桥", "desc_zh": "3D 钢拱大桥与歌剧院帆影" },
-    { "id": "dubai_burj", "name_zh": "迪拜哈利法塔", "desc_zh": "直刺云霄的阶梯尖塔天际线" },
-    { "id": "liuyang_river", "name_zh": "浏阳江畔山影", "desc_zh": "远山叠翠、临水飞檐与古桥" }
+    {
+      "id": "victoria_harbour",
+      "name_zh": "维港摩天都会",
+      "desc_zh": "滨水现代高楼群与璀璨窗灯"
+    },
+    {
+      "id": "sydney_harbour",
+      "name_zh": "悉尼海港大桥",
+      "desc_zh": "3D 钢拱大桥与歌剧院帆影"
+    },
+    {
+      "id": "dubai_burj",
+      "name_zh": "迪拜哈利法塔",
+      "desc_zh": "直刺云霄的阶梯尖塔天际线"
+    },
+    {
+      "id": "liuyang_river",
+      "name_zh": "浏阳江畔山影",
+      "desc_zh": "远山叠翠、临水飞檐与古桥"
+    }
   ],
   "shells": [
     {
@@ -50,12 +66,11 @@
       "category": "classic",
       "blessing_zh": "圆满长寿 · 花开富贵",
       "chemistry": "SrCO₃ / Ba(NO₃)₂ / CuCl",
-      "particle_count": 260,
-      "speed": 26,
-      "drag": 0.968,
-      "gravity": 5.8,
-      "trail_length": 12,
-      "default_colors": ["#FF2A2A", "#FFD800", "#2A7BFF"]
+      "default_colors": [
+        "#FF2A2A",
+        "#FFD800",
+        "#2A7BFF"
+      ]
     },
     {
       "id": "kamuro",
@@ -65,12 +80,11 @@
       "category": "finale",
       "blessing_zh": "加冕辉煌 · 鸿运当头",
       "chemistry": "Charcoal + Ti/Fe Gold",
-      "particle_count": 380,
-      "speed": 30,
-      "drag": 0.952,
-      "gravity": 8.6,
-      "trail_length": 18,
-      "default_colors": ["#FFD27A", "#FFF1C4", "#FFBA49"]
+      "default_colors": [
+        "#FFD27A",
+        "#FFF1C4",
+        "#FFBA49"
+      ]
     },
     {
       "id": "willow",
@@ -80,12 +94,11 @@
       "category": "finale",
       "blessing_zh": "柔韧绵长 · 福泽流芳",
       "chemistry": "Slow Charcoal Gold",
-      "particle_count": 280,
-      "speed": 22,
-      "drag": 0.955,
-      "gravity": 9.8,
-      "trail_length": 20,
-      "default_colors": ["#FFBA49", "#FFDF8E", "#FFEAC0"]
+      "default_colors": [
+        "#FFBA49",
+        "#FFDF8E",
+        "#FFEAC0"
+      ]
     },
     {
       "id": "peony",
@@ -95,12 +108,11 @@
       "category": "classic",
       "blessing_zh": "富贵吉祥 · 纯净圆满",
       "chemistry": "Sr / Na / Ca / Cu",
-      "particle_count": 220,
-      "speed": 25,
-      "drag": 0.962,
-      "gravity": 4.2,
-      "trail_length": 4,
-      "default_colors": ["#FF3B5C", "#FFD800", "#A84DFF"]
+      "default_colors": [
+        "#FF3B5C",
+        "#FFD800",
+        "#A84DFF"
+      ]
     },
     {
       "id": "crossette",
@@ -110,13 +122,11 @@
       "category": "multi_break",
       "blessing_zh": "四通八达 · 破局开运",
       "chemistry": "Sr / Ba / Al Break",
-      "particle_count": 48,
-      "speed": 24,
-      "drag": 0.972,
-      "gravity": 4.8,
-      "trail_length": 9,
-      "sub_burst": true,
-      "default_colors": ["#FF4D4D", "#FFE066", "#4CC9F0"]
+      "default_colors": [
+        "#FF4D4D",
+        "#FFE066",
+        "#4CC9F0"
+      ]
     },
     {
       "id": "palm",
@@ -126,12 +136,11 @@
       "category": "classic",
       "blessing_zh": "顶天立地 · 蒸蒸日上",
       "chemistry": "Heavy Comet Gold + Ti",
-      "particle_count": 160,
-      "speed": 27,
-      "drag": 0.964,
-      "gravity": 9.2,
-      "trail_length": 18,
-      "default_colors": ["#FFB347", "#FFF3D1", "#22E655"]
+      "default_colors": [
+        "#FFB347",
+        "#FFF3D1",
+        "#22E655"
+      ]
     },
     {
       "id": "saturn",
@@ -141,12 +150,11 @@
       "category": "geometric",
       "blessing_zh": "圆满周全 · 星际永恒",
       "chemistry": "CuCl Blue + Na Gold",
-      "particle_count": 230,
-      "speed": 25,
-      "drag": 0.968,
-      "gravity": 4.0,
-      "trail_length": 8,
-      "default_colors": ["#4CC9F0", "#FFD166", "#A84DFF"]
+      "default_colors": [
+        "#4CC9F0",
+        "#FFD166",
+        "#A84DFF"
+      ]
     },
     {
       "id": "horsetail",
@@ -156,12 +164,11 @@
       "category": "finale",
       "blessing_zh": "财源广进 · 川流不息",
       "chemistry": "Fe/C Gold Glitter",
-      "particle_count": 240,
-      "speed": 13,
-      "drag": 0.96,
-      "gravity": 12.5,
-      "trail_length": 20,
-      "default_colors": ["#FFCB6B", "#FFE7A3", "#E8EEF5"]
+      "default_colors": [
+        "#FFCB6B",
+        "#FFE7A3",
+        "#E8EEF5"
+      ]
     },
     {
       "id": "crackle",
@@ -171,13 +178,11 @@
       "category": "audio_fx",
       "blessing_zh": "瑞雪银雨 · 福运连连",
       "chemistry": "Bi₂O₃ Dragon Eggs + Ti",
-      "particle_count": 260,
-      "speed": 24,
-      "drag": 0.965,
-      "gravity": 6.4,
-      "trail_length": 8,
-      "crackle": true,
-      "default_colors": ["#FFFFFF", "#FFE082", "#8CE99A"]
+      "default_colors": [
+        "#FFFFFF",
+        "#FFE082",
+        "#8CE99A"
+      ]
     },
     {
       "id": "ghost",
@@ -187,13 +192,12 @@
       "category": "multi_break",
       "blessing_zh": "辞旧迎新 · 蜕变新生",
       "chemistry": "Layered Sr → Ba → Cu",
-      "particle_count": 250,
-      "speed": 25,
-      "drag": 0.968,
-      "gravity": 4.6,
-      "trail_length": 8,
       "color_shift": true,
-      "default_colors": ["#FF2A2A", "#22E655", "#2A7BFF"]
+      "default_colors": [
+        "#FF2A2A",
+        "#22E655",
+        "#2A7BFF"
+      ]
     },
     {
       "id": "auspicious_cloud",
@@ -203,12 +207,14 @@
       "category": "blessing_2027",
       "blessing_zh": "祥瑞护佑 · 美梦成真",
       "chemistry": "Liuyang Dyed Plume + White Flash",
-      "particle_count": 320,
-      "speed": 17,
-      "drag": 0.935,
-      "gravity": 1.6,
-      "trail_length": 9,
-      "default_colors": ["#FF6B8B", "#FFA94D", "#FFE066", "#69DB7C", "#4DABF7", "#9775FA"]
+      "default_colors": [
+        "#FF6B8B",
+        "#FFA94D",
+        "#FFE066",
+        "#69DB7C",
+        "#4DABF7",
+        "#9775FA"
+      ]
     },
     {
       "id": "gate_of_heaven",
@@ -218,12 +224,11 @@
       "category": "blessing_2027",
       "blessing_zh": "开启新程 · 吉祥之门",
       "chemistry": "Drone Arch + Gold Curtain",
-      "particle_count": 340,
-      "speed": 14,
-      "drag": 0.978,
-      "gravity": 10.8,
-      "trail_length": 18,
-      "default_colors": ["#FFD166", "#FF9F1C", "#FFF8E7"]
+      "default_colors": [
+        "#FFD166",
+        "#FF9F1C",
+        "#FFF8E7"
+      ]
     },
     {
       "id": "jellyfish",
@@ -233,12 +238,11 @@
       "category": "blessing_2027",
       "blessing_zh": "梦幻治愈 · 生生不息",
       "chemistry": "High-Purity CuCl Blue",
-      "particle_count": 240,
-      "speed": 18,
-      "drag": 0.96,
-      "gravity": 7.6,
-      "trail_length": 16,
-      "default_colors": ["#1E90FF", "#4CC9F0", "#E0FBFC"]
+      "default_colors": [
+        "#1E90FF",
+        "#4CC9F0",
+        "#E0FBFC"
+      ]
     },
     {
       "id": "sanshakudama",
@@ -248,12 +252,12 @@
       "category": "japan_hanabi",
       "blessing_zh": "三重圆满 · 匠心华彩",
       "chemistry": "3-Layer Warimono (Gold/Emerald/Ruby)",
-      "particle_count": 420,
-      "speed": 32,
-      "drag": 0.962,
-      "gravity": 6.2,
-      "trail_length": 16,
-      "default_colors": ["#FFD27A", "#22E655", "#FF2A55", "#4CC9F0"]
+      "default_colors": [
+        "#FFD27A",
+        "#22E655",
+        "#FF2A55",
+        "#4CC9F0"
+      ]
     },
     {
       "id": "senrin",
@@ -263,12 +267,13 @@
       "category": "japan_hanabi",
       "blessing_zh": "万花齐放 · 繁花似锦",
       "chemistry": "Kowarimono Cluster Mini-Shells",
-      "particle_count": 360,
-      "speed": 26,
-      "drag": 0.958,
-      "gravity": 4.8,
-      "trail_length": 10,
-      "default_colors": ["#FF4D6D", "#FFD166", "#22E655", "#4CC9F0", "#C77DFF"]
+      "default_colors": [
+        "#FF4D6D",
+        "#FFD166",
+        "#22E655",
+        "#4CC9F0",
+        "#C77DFF"
+      ]
     },
     {
       "id": "nagaoka_phoenix",
@@ -278,12 +283,11 @@
       "category": "japan_hanabi",
       "blessing_zh": "浴火重生 · 展翅高飞",
       "chemistry": "Wide-Span Gold & Titanium White",
-      "particle_count": 340,
-      "speed": 28,
-      "drag": 0.964,
-      "gravity": 6.8,
-      "trail_length": 18,
-      "default_colors": ["#FFD166", "#FF8C42", "#FFF8E7"]
+      "default_colors": [
+        "#FFD166",
+        "#FF8C42",
+        "#FFF8E7"
+      ]
     },
     {
       "id": "farfalle",
@@ -293,12 +297,11 @@
       "category": "europe_pyro",
       "blessing_zh": "自由灵动 · 比翼双飞",
       "chemistry": "Spinning Ti/Al Helical Jets",
-      "particle_count": 140,
-      "speed": 22,
-      "drag": 0.975,
-      "gravity": 3.2,
-      "trail_length": 18,
-      "default_colors": ["#F8FAFC", "#4CC9F0", "#FFD166"]
+      "default_colors": [
+        "#F8FAFC",
+        "#4CC9F0",
+        "#FFD166"
+      ]
     },
     {
       "id": "maltese_beraq",
@@ -308,13 +311,12 @@
       "category": "europe_pyro",
       "blessing_zh": "步步高升 · 节节开花",
       "chemistry": "Tilted Geometric Rings + Ti Flash",
-      "particle_count": 280,
-      "speed": 25,
-      "drag": 0.966,
-      "gravity": 4.2,
-      "trail_length": 10,
-      "crackle": true,
-      "default_colors": ["#FF3B5C", "#4CC9F0", "#FFFFFF", "#FFD166"]
+      "default_colors": [
+        "#FF3B5C",
+        "#4CC9F0",
+        "#FFFFFF",
+        "#FFD166"
+      ]
     },
     {
       "id": "tree_of_life",
@@ -324,12 +326,12 @@
       "category": "blessing_2027",
       "blessing_zh": "生机盎然 · 枝繁叶茂",
       "chemistry": "Emerald Canopy + Gold Tassel",
-      "particle_count": 380,
-      "speed": 18,
-      "drag": 0.968,
-      "gravity": 6.4,
-      "trail_length": 16,
-      "default_colors": ["#22E655", "#38D39F", "#FFD166", "#FF9F1C"]
+      "default_colors": [
+        "#22E655",
+        "#38D39F",
+        "#FFD166",
+        "#FF9F1C"
+      ]
     },
     {
       "id": "falling_leaves",
@@ -339,113 +341,368 @@
       "category": "europe_pyro",
       "blessing_zh": "轻盈自在 · 诗意漫游",
       "chemistry": "Slow Flutter Stars + Swimming Jets",
-      "particle_count": 210,
-      "speed": 21,
-      "drag": 0.938,
-      "gravity": 2.4,
-      "trail_length": 12,
-      "default_colors": ["#FF6B6B", "#FFD93D", "#6BCB77", "#4D96FF", "#F472B6"]
+      "default_colors": [
+        "#FF6B6B",
+        "#FFD93D",
+        "#6BCB77",
+        "#4D96FF",
+        "#F472B6"
+      ]
+    },
+    {
+      "id": "yaeshin",
+      "name_zh": "四重芯",
+      "name_en": "Yaeshin Quad Core",
+      "origin_zh": "日本",
+      "category": "japan_hanabi",
+      "blessing_zh": "层层圆满 · 步步登高",
+      "chemistry": "Five concentric Sr / Na / Ba / Cu layers",
+      "default_colors": [
+        "#FF3355",
+        "#FFD34D",
+        "#2FE36B",
+        "#3A8BFF",
+        "#C46BFF"
+      ]
+    },
+    {
+      "id": "strobe",
+      "name_zh": "满天星",
+      "name_en": "Strobe Galaxy",
+      "origin_zh": "经典",
+      "category": "classic",
+      "blessing_zh": "星光满载 · 前程璀璨",
+      "chemistry": "Mg/Al + Ba(NO₃)₂ strobe",
+      "default_colors": [
+        "#F4F8FF"
+      ]
+    },
+    {
+      "id": "time_rain",
+      "name_zh": "时雨柳",
+      "name_en": "Time-Rain Willow",
+      "origin_zh": "日本",
+      "category": "finale",
+      "blessing_zh": "好雨知时 · 福泽绵长",
+      "chemistry": "Charcoal gold → Bi₂O₃ crackle",
+      "default_colors": [
+        "#FFB84D",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "golden_coins",
+      "name_zh": "爆金币",
+      "name_en": "Golden Coin Burst",
+      "origin_zh": "浏阳",
+      "category": "blessing_2027",
+      "blessing_zh": "金币满天 · 财源滚滚",
+      "chemistry": "Gold willow + gold strobe blossom",
+      "default_colors": [
+        "#FFC93A",
+        "#FFB84D"
+      ]
+    },
+    {
+      "id": "blue_meteor",
+      "name_zh": "蓝色流星雨",
+      "name_en": "Blue Meteor Shower",
+      "origin_zh": "浏阳",
+      "category": "blessing_2027",
+      "blessing_zh": "流星许愿 · 心想事成",
+      "chemistry": "High-purity CuCl comets",
+      "default_colors": [
+        "#8FE3FF",
+        "#1F6BFF"
+      ]
+    },
+    {
+      "id": "heart",
+      "name_zh": "爱心",
+      "name_en": "Heart Pattern",
+      "origin_zh": "型物",
+      "category": "geometric",
+      "blessing_zh": "相亲相爱 · 阖家团圆",
+      "chemistry": "SrCO₃ pattern shell",
+      "default_colors": [
+        "#FF2F62",
+        "#FFC1D0"
+      ]
+    },
+    {
+      "id": "comet_fan",
+      "name_zh": "孔雀开屏",
+      "name_en": "Peacock Comet Fan",
+      "origin_zh": "经典",
+      "category": "finale",
+      "blessing_zh": "锦绣前程 · 华彩绽放",
+      "chemistry": "Ti comets with colour tips",
+      "default_colors": [
+        "#22E6C0",
+        "#3A8BFF",
+        "#C46BFF",
+        "#FFD34D"
+      ]
+    },
+    {
+      "id": "niagara",
+      "name_zh": "尼亚加拉瀑布",
+      "name_en": "Niagara Falls",
+      "origin_zh": "经典",
+      "category": "finale",
+      "blessing_zh": "川流不息 · 源远流长",
+      "chemistry": "Al waterfall curtain",
+      "default_colors": [
+        "#E6F0FF",
+        "#FFB84D"
+      ]
     }
   ],
   "blessing_presets": [
+    {
+      "id": "urban_grand_finale",
+      "name_zh": "世界烟花轮放 · 28 种全收录",
+      "desc_zh": "中、日、意、马耳他与欧美名品依次升空，各展本色",
+      "skyline_id": "victoria_harbour",
+      "shells": [
+        "sanshakudama",
+        "blue_meteor",
+        "peony",
+        "golden_coins",
+        "senrin",
+        "jellyfish",
+        "kamuro",
+        "auspicious_cloud",
+        "crossette",
+        "nagaoka_phoenix",
+        "saturn",
+        "niagara",
+        "yaeshin",
+        "time_rain",
+        "heart",
+        "farfalle",
+        "tree_of_life",
+        "comet_fan",
+        "chrysanthemum",
+        "strobe",
+        "willow",
+        "maltese_beraq",
+        "ghost",
+        "gate_of_heaven",
+        "palm",
+        "crackle",
+        "falling_leaves",
+        "horsetail"
+      ],
+      "palette": [],
+      "launch_rate": 1.0,
+      "burst_scale": 1.0
+    },
     {
       "id": "fire_goat_2027",
       "name_zh": "2027 丁未火羊 · 璀璨开运大汇演",
       "desc_zh": "默认盛大开场：10 大名品烟花齐放，2027 与新年祝福字幕弹轮番点亮夜空",
       "skyline_id": "victoria_harbour",
-      "shells": ["kamuro", "sanshakudama", "auspicious_cloud", "senrin", "nagaoka_phoenix", "tree_of_life", "willow", "chrysanthemum", "gate_of_heaven", "crossette"],
-      "palette": ["#FF2A2A", "#FFD166", "#FF9F1C", "#FFF1C4", "#4CC9F0", "#FF6B8B"],
-      "launch_rate": 1.55,
-      "burst_scale": 1.35
+      "shells": [
+        "kamuro",
+        "sanshakudama",
+        "auspicious_cloud",
+        "senrin",
+        "nagaoka_phoenix",
+        "tree_of_life",
+        "willow",
+        "chrysanthemum",
+        "gate_of_heaven",
+        "crossette",
+        "golden_coins"
+      ],
+      "palette": [
+        "#FF2A2A",
+        "#FFD166",
+        "#FF9F1C",
+        "#FFF1C4",
+        "#4CC9F0",
+        "#FF6B8B"
+      ],
+      "launch_rate": 1.3,
+      "burst_scale": 1.14
     },
     {
       "id": "liuyang_clouds",
       "name_zh": "浏阳吉尼斯 · 七彩祥云与生命之树",
       "desc_zh": "七彩祥云、天空之门、生命之树与蓝眼泪水母齐绽",
       "skyline_id": "liuyang_river",
-      "shells": ["auspicious_cloud", "tree_of_life", "gate_of_heaven", "jellyfish"],
-      "palette": ["#FF6B8B", "#FFA94D", "#FFE066", "#69DB7C", "#4DABF7", "#9775FA"],
+      "shells": [
+        "auspicious_cloud",
+        "tree_of_life",
+        "gate_of_heaven",
+        "jellyfish",
+        "golden_coins",
+        "blue_meteor"
+      ],
+      "palette": [
+        "#FF6B8B",
+        "#FFA94D",
+        "#FFE066",
+        "#69DB7C",
+        "#4DABF7",
+        "#9775FA"
+      ],
       "launch_rate": 1.0,
-      "burst_scale": 1.35
+      "burst_scale": 1.14
     },
     {
       "id": "japan_hanabi_master",
       "name_zh": "日本花火大师 · 三尺玉与千轮凤凰",
       "desc_zh": "长冈凤凰展翅、正三尺玉三重芯、千轮菊与黄金垂柳",
       "skyline_id": "liuyang_river",
-      "shells": ["sanshakudama", "senrin", "nagaoka_phoenix", "kamuro", "willow"],
-      "palette": ["#FFD27A", "#FF4D6D", "#22E655", "#4CC9F0", "#FFF8E7"],
+      "shells": [
+        "sanshakudama",
+        "senrin",
+        "nagaoka_phoenix",
+        "kamuro",
+        "willow",
+        "yaeshin",
+        "time_rain",
+        "heart"
+      ],
+      "palette": [
+        "#FFD27A",
+        "#FF4D6D",
+        "#22E655",
+        "#4CC9F0",
+        "#FFF8E7"
+      ],
       "launch_rate": 1.1,
-      "burst_scale": 1.35
+      "burst_scale": 1.14
     },
     {
       "id": "mediterranean_pyro",
       "name_zh": "意马狂想 · 旋风蝴蝶与连环爆",
       "desc_zh": "意大利螺旋旋风、马耳他多环闪爆与落叶飞鱼",
       "skyline_id": "sydney_harbour",
-      "shells": ["farfalle", "maltese_beraq", "falling_leaves", "crossette", "saturn"],
-      "palette": ["#FF3B5C", "#4CC9F0", "#FFD166", "#FFFFFF", "#C77DFF"],
+      "shells": [
+        "farfalle",
+        "maltese_beraq",
+        "falling_leaves",
+        "crossette",
+        "saturn"
+      ],
+      "palette": [
+        "#FF3B5C",
+        "#4CC9F0",
+        "#FFD166",
+        "#FFFFFF",
+        "#C77DFF"
+      ],
       "launch_rate": 1.2,
-      "burst_scale": 1.25
+      "burst_scale": 1.1
     },
     {
       "id": "golden_prosperity",
       "name_zh": "迪拜鎏金 · 黄金瀑布与锦冠王",
       "desc_zh": "哈利法塔天际线上的高密度锦冠、垂柳与黄金瀑布",
       "skyline_id": "dubai_burj",
-      "shells": ["kamuro", "willow", "horsetail", "gate_of_heaven", "crackle"],
-      "palette": ["#FFD27A", "#FFBA49", "#FFE082", "#FFF8E7"],
+      "shells": [
+        "kamuro",
+        "willow",
+        "horsetail",
+        "gate_of_heaven",
+        "crackle",
+        "golden_coins",
+        "niagara"
+      ],
+      "palette": [
+        "#FFD27A",
+        "#FFBA49",
+        "#FFE082",
+        "#FFF8E7"
+      ],
       "launch_rate": 1.15,
-      "burst_scale": 1.3
+      "burst_scale": 1.12
     },
     {
       "id": "cosmic_violet",
       "name_zh": "紫气东来 · 星河水母许愿",
       "desc_zh": "高纯氯化铜蓝、土星光环与幽灵变色交错",
       "skyline_id": "victoria_harbour",
-      "shells": ["saturn", "jellyfish", "ghost", "crackle", "peony"],
-      "palette": ["#4CC9F0", "#A84DFF", "#2A7BFF", "#E0FBFC"],
+      "shells": [
+        "saturn",
+        "jellyfish",
+        "ghost",
+        "crackle",
+        "peony",
+        "blue_meteor",
+        "strobe"
+      ],
+      "palette": [
+        "#4CC9F0",
+        "#A84DFF",
+        "#2A7BFF",
+        "#E0FBFC"
+      ],
       "launch_rate": 1.0,
-      "burst_scale": 1.2
+      "burst_scale": 1.08
     },
     {
       "id": "sydney_harbour_show",
       "name_zh": "悉尼港跨年 · 大桥彩焰盛典",
       "desc_zh": "海港大桥与歌剧院上空的全景跨年齐射",
       "skyline_id": "sydney_harbour",
-      "shells": ["kamuro", "senrin", "palm", "horsetail", "auspicious_cloud", "crackle"],
-      "palette": ["#FF2A55", "#FFD166", "#4CC9F0", "#22E655", "#FFF8E7"],
-      "launch_rate": 1.4,
-      "burst_scale": 1.3
-    },
-    {
-      "id": "urban_grand_finale",
-      "name_zh": "全球 20 弹种 · 终极狂欢大汇演",
-      "desc_zh": "集齐中、日、意、马、欧美全部 20 种世界级烟花高频齐放",
-      "skyline_id": "victoria_harbour",
-      "shells": ["chrysanthemum", "kamuro", "willow", "peony", "crossette", "palm", "saturn", "horsetail", "crackle", "ghost", "auspicious_cloud", "gate_of_heaven", "jellyfish", "sanshakudama", "senrin", "nagaoka_phoenix", "farfalle", "maltese_beraq", "tree_of_life", "falling_leaves"],
-      "palette": ["#FF2A2A", "#FFD166", "#22E655", "#4CC9F0", "#A84DFF", "#FFF1C4"],
-      "launch_rate": 1.65,
-      "burst_scale": 1.35
+      "shells": [
+        "kamuro",
+        "senrin",
+        "palm",
+        "horsetail",
+        "auspicious_cloud",
+        "crackle",
+        "comet_fan",
+        "niagara"
+      ],
+      "palette": [
+        "#FF2A55",
+        "#FFD166",
+        "#4CC9F0",
+        "#22E655",
+        "#FFF8E7"
+      ],
+      "launch_rate": 1.3,
+      "burst_scale": 1.12
     }
   ],
   "gallery": [
     {
       "id": "sydney-harbour-nye",
-      "title_zh": "悉尼海港大桥与歌剧院跨年烟花",
+      "title_zh": "悉尼港 2027 跨年 · 午夜全场",
       "title_en": "Sydney Harbour Bridge & Opera House NYE",
       "city_zh": "悉尼",
       "city_en": "Sydney",
       "country_zh": "澳大利亚",
       "country_en": "Australia",
-      "event_date": "2026-12-31",
+      "event_date": "2027-01-01",
       "category": "nye_2027",
       "preset_id": "sydney_harbour_show",
-      "highlight_zh": "由 Foti International 操刀，涵盖悉尼海港大桥、歌剧院、8 艘水上驳船、6 处屋顶与 6 个空中平台，燃放超 9 吨烟花、13,500 枚高空礼花弹与逾 40,000 组特效。",
-      "youtube_video_id": "FzZpxPmY6rc",
-      "alt_video_id": "mB2G4zxWK3U",
-      "image_url": "https://i.ytimg.com/vi/FzZpxPmY6rc/hqdefault.jpg",
-      "source_url": "https://www.sydneytravelguide.com.au/sydney-new-years-eve-guide/"
+      "highlight_zh": "今夜最新：海港大桥、歌剧院与驳船同步燃放的 2027 午夜烟花完整影像。",
+      "youtube_video_id": "Io52PqACAec",
+      "image_url": "https://i.ytimg.com/vi/Io52PqACAec/hqdefault.jpg",
+      "source_url": "https://www.abc.net.au/news/2026-12-31/australia-celebrates-events-fireworks-for-2026-27-new-years-eve/107544430"
+    },
+    {
+      "id": "london-eye-thames-nye",
+      "title_zh": "伦敦 2027 跨年直播",
+      "title_en": "London Eye & River Thames NYE",
+      "city_zh": "伦敦",
+      "city_en": "London",
+      "country_zh": "英国",
+      "country_en": "United Kingdom",
+      "event_date": "2027-01-01",
+      "category": "nye_2027",
+      "preset_id": "cosmic_violet",
+      "highlight_zh": "泰晤士河畔迎接 2027 的直播影像；备用机位为 BBC 2026 跨年烟花全场。",
+      "youtube_video_id": "zwLQ8jFq6Hs",
+      "alt_video_id": "FuzyX3q1crY",
+      "image_url": "https://i.ytimg.com/vi/zwLQ8jFq6Hs/hqdefault.jpg",
+      "source_url": "https://www.london.gov.uk/tickets-londons-famous-new-years-eve-fireworks-celebrations-go-sale-next-friday"
     },
     {
       "id": "liuyang-sky-theatre",
@@ -466,48 +723,48 @@
     },
     {
       "id": "dubai-burj-khalifa-nye",
-      "title_zh": "迪拜哈利法塔跨年烟花与无人机灯光秀",
+      "title_zh": "迪拜哈利法塔 2026 跨年",
       "title_en": "Dubai Burj Khalifa NYE Fireworks & Drone Show",
       "city_zh": "迪拜",
       "city_en": "Dubai",
       "country_zh": "阿联酋",
       "country_en": "United Arab Emirates",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
+      "event_date": "2026-01-01",
+      "category": "nye_2026",
       "preset_id": "golden_prosperity",
-      "highlight_zh": "伊玛尔（Emaar）主办，以世界最高建筑哈利法塔为核心呈现烟花、无人机编队与塔身光影投影联动大秀，2026→2027 跨年特别加入太阳马戏团水上高空演出。",
+      "highlight_zh": "哈利法塔塔身激光、灯光与烟花同步，EMAAR 官方影像。",
       "youtube_video_id": "P99gKJEbgqU",
       "image_url": "https://i.ytimg.com/vi/P99gKJEbgqU/hqdefault.jpg",
       "source_url": "https://www.visitdubai.com/en/articles/everything-you-need-to-know-new-years-eve-dubai"
     },
     {
       "id": "taipei-101-nye",
-      "title_zh": "台北 101 跨年烟火大秀",
+      "title_zh": "台北 101 · 2026 跨年 360 秒",
       "title_en": "Taipei 101 New Year's Eve Fireworks",
       "city_zh": "台北",
       "city_en": "Taipei",
       "country_zh": "中国台湾",
       "country_en": "Taiwan",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
+      "event_date": "2026-01-01",
+      "category": "nye_2026",
       "preset_id": "fire_goat_2027",
-      "highlight_zh": "2027 跨年主秀主题“一起点亮未来”，午夜施放约 360 秒（6 分钟），分为 5 大章节结合塔身光雕与灯光秀，由 A-Lin 担任音乐总监制。",
+      "highlight_zh": "台北 101 塔身环绕燃放约 6 分钟，一刀未剪。",
       "youtube_video_id": "GzFtj9C3S18",
       "image_url": "https://i.ytimg.com/vi/GzFtj9C3S18/hqdefault.jpg",
       "source_url": "https://tw.trip.com/blog/taipei-101-new-year-fireworks/"
     },
     {
       "id": "hong-kong-victoria-harbour-nye",
-      "title_zh": "香港维多利亚港跨年倒数烟花汇演",
+      "title_zh": "香港维港 2026 跨年",
       "title_en": "Hong Kong Victoria Harbour Countdown",
       "city_zh": "香港",
       "city_en": "Hong Kong",
       "country_zh": "中国",
       "country_en": "China",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
+      "event_date": "2026-01-01",
+      "category": "nye_2026",
       "preset_id": "fire_goat_2027",
-      "highlight_zh": "“香港跨年倒数 2027”在维多利亚港海面分层燃放 15 分钟烟花音乐汇演，包含高空大礼花、中空造型弹、低空扇形烟花与水面烟花，更有紫荆花与蝴蝶造型。",
+      "highlight_zh": "维多利亚港跨年倒数，美联社现场影像。",
       "youtube_video_id": "4bkOP7P57gU",
       "alt_video_id": "xoJv4qy3404",
       "image_url": "https://i.ytimg.com/vi/4bkOP7P57gU/hqdefault.jpg",
@@ -530,34 +787,17 @@
       "source_url": "https://aki-watcher.com/en/japan-festivals/nagaoka-hanabi"
     },
     {
-      "id": "london-eye-thames-nye",
-      "title_zh": "伦敦眼与泰晤士河跨年烟花",
-      "title_en": "London Eye & River Thames NYE",
-      "city_zh": "伦敦",
-      "city_en": "London",
-      "country_zh": "英国",
-      "country_en": "United Kingdom",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
-      "preset_id": "cosmic_violet",
-      "highlight_zh": "大本钟午夜钟声敲响之际，泰晤士河沿岸约 10 万持票观众见证围绕伦敦眼同步绽放的官方跨年烟花、光束与交响配乐大秀。",
-      "youtube_video_id": "FuzyX3q1crY",
-      "alt_video_id": "zwLQ8jFq6Hs",
-      "image_url": "https://i.ytimg.com/vi/FuzyX3q1crY/hqdefault.jpg",
-      "source_url": "https://www.london.gov.uk/tickets-londons-famous-new-years-eve-fireworks-celebrations-go-sale-next-friday"
-    },
-    {
       "id": "singapore-marina-bay-nye",
-      "title_zh": "新加坡滨海湾跨年倒数烟花",
+      "title_zh": "新加坡滨海湾 2026 跨年",
       "title_en": "Singapore Marina Bay Countdown",
       "city_zh": "新加坡",
       "city_en": "Singapore",
       "country_zh": "新加坡",
       "country_en": "Singapore",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
+      "event_date": "2026-01-01",
+      "category": "nye_2026",
       "preset_id": "cosmic_violet",
-      "highlight_zh": "东南亚地标跨年盛典，围绕滨海湾金沙与镜面水湾打造多幕式烟花盛宴，自 23:10 起分 4 个乐章渐进燃放至午夜高潮。",
+      "highlight_zh": "滨海湾水面与金沙天际线之间的跨年烟花全场。",
       "youtube_video_id": "MlG_4t59RA4",
       "alt_video_id": "jZeWRZC9nkQ",
       "image_url": "https://i.ytimg.com/vi/MlG_4t59RA4/hqdefault.jpg",
@@ -582,20 +822,277 @@
     },
     {
       "id": "rio-copacabana-reveillon",
-      "title_zh": "里约热内卢科帕卡巴纳海滩跨年烟花",
+      "title_zh": "里约科帕卡巴纳 2026 跨年",
       "title_en": "Rio de Janeiro Copacabana Réveillon",
       "city_zh": "里约热内卢",
       "city_en": "Rio de Janeiro",
       "country_zh": "巴西",
       "country_en": "Brazil",
-      "event_date": "2026-12-31",
-      "category": "nye_2027",
+      "event_date": "2026-01-01",
+      "category": "nye_2026",
       "preset_id": "urban_grand_finale",
-      "highlight_zh": "全球规模最大的海滩跨年盛典之一，近海部署 19 艘海上驳船配合无人机呈现约 12 分钟烟花大秀，2027 跨年预计吸引约 250 万人共襄盛举。",
+      "highlight_zh": "海滩百万人潮、海上驳船烟花与无人机同场。",
       "youtube_video_id": "bUgPtp8wLkM",
       "alt_video_id": "CvQVwPz3v7A",
       "image_url": "https://i.ytimg.com/vi/bUgPtp8wLkM/hqdefault.jpg",
       "source_url": "https://www.riotur.rio/en/news/reveillon-of-rio-2027-will-have-djavan-simone-mendes-xande-de-pilares-revelation"
+    },
+    {
+      "id": "photo-ndp-2026-fireworks-singapore-4",
+      "title_zh": "新加坡国庆 · 金冠压城",
+      "title_en": "NDP 2026 Fireworks, Singapore 4",
+      "city_zh": "新加坡",
+      "city_en": "",
+      "country_zh": "新加坡",
+      "country_en": "",
+      "event_date": "2026-08-09",
+      "category": "photo",
+      "preset_id": "golden_prosperity",
+      "highlight_zh": "体育城上空的密集金冠，屋顶同步喷射银色光柱。",
+      "image_url": "gallery/ndp-2026-fireworks-singapore-4.webp",
+      "credit": "Yuqiao · CC BY 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:NDP_2026_Fireworks,_Singapore_4.jpg"
+    },
+    {
+      "id": "photo-ndp-2026-fireworks-singapore-3",
+      "title_zh": "新加坡国庆 · 红金齐绽",
+      "title_en": "NDP 2026 Fireworks, Singapore 3",
+      "city_zh": "新加坡",
+      "city_en": "",
+      "country_zh": "新加坡",
+      "country_en": "",
+      "event_date": "2026-08-09",
+      "category": "photo",
+      "preset_id": "fire_goat_2027",
+      "highlight_zh": "红色闪星托起金色锦冠，城市楼群近在咫尺。",
+      "image_url": "gallery/ndp-2026-fireworks-singapore-3.webp",
+      "credit": "Yuqiao · CC BY 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:NDP_2026_Fireworks,_Singapore_3.jpg"
+    },
+    {
+      "id": "photo-national-day-of-the-prc-fireworks-display-in-hong-kong-20261",
+      "title_zh": "维港国庆烟花 · 环形礼花",
+      "title_en": "National Day of the PRC Fireworks Display in Hong Kong 20261001 200615 Scenes2 Ring",
+      "city_zh": "香港",
+      "city_en": "",
+      "country_zh": "中国",
+      "country_en": "",
+      "event_date": "2026-10-01",
+      "category": "photo",
+      "preset_id": "fire_goat_2027",
+      "highlight_zh": "环形造型弹在维多利亚港上空依次展开。",
+      "image_url": "gallery/national-day-of-the-prc-fireworks-display-in-hong-kong-20261.webp",
+      "credit": "TYC · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:National_Day_of_the_PRC_Fireworks_Display_in_Hong_Kong_20261001_200615_Scenes2_Ring.jpg"
+    },
+    {
+      "id": "photo-new-year-fireworks-beside-the-hungarian-parliament-building",
+      "title_zh": "布达佩斯国会大厦新年烟花",
+      "title_en": "New Year fireworks beside the Hungarian Parliament Building, Budapest (2026)",
+      "city_zh": "布达佩斯",
+      "city_en": "",
+      "country_zh": "匈牙利",
+      "country_en": "",
+      "event_date": "2026-01-01",
+      "category": "photo",
+      "preset_id": "golden_prosperity",
+      "highlight_zh": "多瑙河畔，金色灯火与新年礼花同框。",
+      "image_url": "gallery/new-year-fireworks-beside-the-hungarian-parliament-building.webp",
+      "credit": "Paul Colin Hennig firstdorsal.eu · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:New_Year_fireworks_beside_the_Hungarian_Parliament_Building,_Budapest_(2026).jpg"
+    },
+    {
+      "id": "photo-funchal-new-year-s-eve-drone-show-3",
+      "title_zh": "丰沙尔跨年 · 无人机贺岁",
+      "title_en": "Funchal, New Year's Eve (drone show) 3",
+      "city_zh": "丰沙尔",
+      "city_en": "",
+      "country_zh": "葡萄牙",
+      "country_en": "",
+      "event_date": "2026-01-01",
+      "category": "photo",
+      "preset_id": "cosmic_violet",
+      "highlight_zh": "马德拉港口上空，无人机写下 HAPPY NEW YEAR 2026。",
+      "image_url": "gallery/funchal-new-year-s-eve-drone-show-3.webp",
+      "credit": "Dr. Thomas Liptak · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Funchal,_New_Year%27s_Eve_(drone_show)_3.jpg"
+    },
+    {
+      "id": "photo-fireworks-chinese-new-year-festival-2026-parque-de-pradolong",
+      "title_zh": "马德里春节烟花",
+      "title_en": "Fireworks - Chinese new year festival 2026 - Parque de Pradolongo - Madrid 20",
+      "city_zh": "马德里",
+      "city_en": "",
+      "country_zh": "西班牙",
+      "country_en": "",
+      "event_date": "2026-02-21",
+      "category": "photo",
+      "preset_id": "japan_hanabi_master",
+      "highlight_zh": "普拉多隆戈公园的春节庆典，长曝光下的放射星轨。",
+      "image_url": "gallery/fireworks-chinese-new-year-festival-2026-parque-de-pradolong.webp",
+      "credit": "Javier Perez Montes · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Fireworks_-_Chinese_new_year_festival_2026_-_Parque_de_Pradolongo_-_Madrid_20.jpg"
+    },
+    {
+      "id": "photo-july-4-2026-fireworks-in-flower-mound",
+      "title_zh": "美国独立日 · 繁花齐放",
+      "title_en": "July 4, 2026 fireworks in Flower Mound",
+      "city_zh": "弗劳尔芒德",
+      "city_en": "",
+      "country_zh": "美国",
+      "country_en": "",
+      "event_date": "2026-07-04",
+      "category": "photo",
+      "preset_id": "sydney_harbour_show",
+      "highlight_zh": "金色垂柳与彩色牡丹层层叠放。",
+      "image_url": "gallery/july-4-2026-fireworks-in-flower-mound.webp",
+      "credit": "Shiva Shenoy · CC BY 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:July_4,_2026_fireworks_in_Flower_Mound.jpg"
+    },
+    {
+      "id": "photo-2026-fogos-24-de-xullo-santiago-de-compostela-9",
+      "title_zh": "圣地亚哥 · 使徒节之夜",
+      "title_en": "2026 Fogos 24 de xullo. Santiago de Compostela-9",
+      "city_zh": "圣地亚哥-德孔波斯特拉",
+      "city_en": "",
+      "country_zh": "西班牙",
+      "country_en": "",
+      "event_date": "2026-07-24",
+      "category": "photo",
+      "preset_id": "golden_prosperity",
+      "highlight_zh": "使徒节前夜的银金垂柳。",
+      "image_url": "gallery/2026-fogos-24-de-xullo-santiago-de-compostela-9.webp",
+      "credit": "Luis Miguel Bugallo Sánchez · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:2026_Fogos_24_de_xullo._Santiago_de_Compostela-9.jpg"
+    },
+    {
+      "id": "photo-fireworks-in-saint-john-feast-in-braga-2026-15",
+      "title_zh": "布拉加圣约翰节",
+      "title_en": "Fireworks in Saint John Feast in Braga 2026 15",
+      "city_zh": "布拉加",
+      "city_en": "",
+      "country_zh": "葡萄牙",
+      "country_en": "",
+      "event_date": "2026-06-24",
+      "category": "photo",
+      "preset_id": "mediterranean_pyro",
+      "highlight_zh": "仲夏圣约翰节的低空彗星与金色烟幕。",
+      "image_url": "gallery/fireworks-in-saint-john-feast-in-braga-2026-15.webp",
+      "credit": "Joseolgon · CC BY 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Fireworks_in_Saint_John_Feast_in_Braga_2026_15.jpg"
+    },
+    {
+      "id": "photo-malta-fireworks-festival-2024",
+      "title_zh": "马耳他烟花节 · 大港齐射",
+      "title_en": "Malta Fireworks Festival - 2024",
+      "city_zh": "瓦莱塔",
+      "city_en": "",
+      "country_zh": "马耳他",
+      "country_en": "",
+      "event_date": "2024-04-25",
+      "category": "photo",
+      "preset_id": "mediterranean_pyro",
+      "highlight_zh": "大港水面上的红绿变色菊与飞鱼。",
+      "image_url": "gallery/malta-fireworks-festival-2024.webp",
+      "credit": "Tregabjuve2197 · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Malta_Fireworks_Festival_-_2024.jpg"
+    },
+    {
+      "id": "photo-malta-fireworks-festival",
+      "title_zh": "马耳他烟花节 · 空中花束",
+      "title_en": "Malta fireworks festival",
+      "city_zh": "瓦莱塔",
+      "city_en": "",
+      "country_zh": "马耳他",
+      "country_en": "",
+      "event_date": "2023-04-30",
+      "category": "photo",
+      "preset_id": "mediterranean_pyro",
+      "highlight_zh": "用光点在夜空拼出花束与 MALTA 字样。",
+      "image_url": "gallery/malta-fireworks-festival.webp",
+      "credit": "Jonathan borg zigli · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Malta_fireworks_festival.jpg"
+    },
+    {
+      "id": "photo-sydney-harbour-fireworks-and-smoke-2023",
+      "title_zh": "悉尼港跨年 · 歌剧院上空",
+      "title_en": "Sydney Harbour fireworks and smoke 2023",
+      "city_zh": "悉尼",
+      "city_en": "",
+      "country_zh": "澳大利亚",
+      "country_en": "",
+      "event_date": "2023-01-01",
+      "category": "photo",
+      "preset_id": "sydney_harbour_show",
+      "highlight_zh": "歌剧院、港湾船只与漫天火光。",
+      "image_url": "gallery/sydney-harbour-fireworks-and-smoke-2023.webp",
+      "credit": "Dicklyon · CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_fireworks_and_smoke_2023.jpg"
+    },
+    {
+      "id": "photo-london-eye-new-year-2020-fireworks",
+      "title_zh": "伦敦眼新年烟花",
+      "title_en": "London Eye - New Year 2020 Fireworks",
+      "city_zh": "伦敦",
+      "city_en": "",
+      "country_zh": "英国",
+      "country_en": "",
+      "event_date": "2020-01-01",
+      "category": "photo",
+      "preset_id": "cosmic_violet",
+      "highlight_zh": "以摩天轮为发射架的放射状礼花。",
+      "image_url": "gallery/london-eye-new-year-2020-fireworks.webp",
+      "credit": "sergejf · CC BY 2.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:London_Eye_-_New_Year_2020_Fireworks.jpg"
+    },
+    {
+      "id": "photo-nagaoka-festival-fireworks-2016-phoenix",
+      "title_zh": "长冈花火 · 复兴祈愿凤凰",
+      "title_en": "Nagaoka Festival Fireworks 2016 Phoenix",
+      "city_zh": "长冈",
+      "city_en": "",
+      "country_zh": "日本",
+      "country_en": "",
+      "event_date": "2016-08-03",
+      "category": "photo",
+      "preset_id": "japan_hanabi_master",
+      "highlight_zh": "信浓川畔绵延数公里的金色凤凰。",
+      "image_url": "gallery/nagaoka-festival-fireworks-2016-phoenix.webp",
+      "credit": "penguin8622 · CC BY 3.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nagaoka_Festival_Fireworks_2016_Phoenix.png"
+    },
+    {
+      "id": "photo-nagaoka-festival-fireworks-2015-three-shaku-fireworks",
+      "title_zh": "长冈花火 · 正三尺玉",
+      "title_en": "Nagaoka Festival Fireworks 2015 Three-shaku Fireworks",
+      "city_zh": "长冈",
+      "city_en": "",
+      "country_zh": "日本",
+      "country_en": "",
+      "event_date": "2015-08-02",
+      "category": "photo",
+      "preset_id": "japan_hanabi_master",
+      "highlight_zh": "长生桥旁升起的三尺玉，直径可达数百米。",
+      "image_url": "gallery/nagaoka-festival-fireworks-2015-three-shaku-fireworks.webp",
+      "credit": "113icecream Japanese Fireworks · CC BY 3.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nagaoka_Festival_Fireworks_2015_Three-shaku_Fireworks.jpg"
     }
-  ]
+  ],
+  "bell": {
+    "name_zh": "永乐大钟",
+    "note_zh": "明永乐年间铸，高约 6.75 米、重约 46.5 吨，藏于北京大钟寺；除夕与新年敲响 108 下。",
+    "source_url": "https://www.thepaper.cn/newsDetail_forward_11711687"
+  },
+  "audio_credits": {
+    "license": "Public domain",
+    "files": [
+      "Fireworks piece.ogg",
+      "Fireworks nijmegen 2009.ogg",
+      "Fireworks nijmegen 20 0.ogg",
+      "Fireworks in distance 1.ogg",
+      "Fireworks in distance 3.ogg",
+      "Fireworks in distance 5.ogg"
+    ],
+    "source_url": "https://commons.wikimedia.org/wiki/Category:Audio_files_of_fireworks"
+  }
 }

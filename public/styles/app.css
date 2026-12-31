@@ -194,59 +194,6 @@
   height: 100%;
 }
 
-/* Subtle Telemetry Pill (Bottom Left) */
-.stage-telemetry {
-  position: fixed;
-  left: 16px;
-  bottom: 18px;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--hairline);
-  pointer-events: none;
-  max-width: 280px;
-}
-
-.telemetry-theme {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.telemetry-stats {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-
-/* Floating Bottom Action Dock (Center) */
-.stage-dock {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--hairline-strong);
-  box-shadow: 0 14px 36px rgba(4, 6, 12, 0.55);
-}
-
 .btn-primary {
   appearance: none;
   border: none;
@@ -295,65 +242,6 @@
 .btn-secondary:hover {
   border-color: var(--hairline-strong);
   background: #27334d;
-}
-
-.stage-hint {
-  position: fixed;
-  left: 50%;
-  bottom: 114px;
-  transform: translateX(-50%);
-  z-index: 20;
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: rgba(7, 9, 15, 0.55);
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--hairline);
-  pointer-events: none;
-  white-space: nowrap;
-  opacity: 0.92;
-  transition: opacity 400ms var(--ease-out);
-}
-
-.quick-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 72px;
-  transform: translateX(-50%);
-  z-index: 28;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100vw - 24px);
-  overflow-x: auto;
-  padding: 4px;
-}
-
-.quick-pill {
-  appearance: none;
-  border: 1px solid var(--hairline);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-}
-
-.quick-pill:hover {
-  background: var(--surface-2);
-  border-color: rgba(245, 166, 35, 0.55);
-  transform: translateY(-1px);
-}
-
-.stage-hint.is-hidden {
-  opacity: 0;
 }
 
 /* Floating Sky Wish Banner */
@@ -938,6 +826,12 @@ input[type="range"] {
   background: #0B0E17;
 }
 
+.modal-video-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .modal-video-wrap iframe {
   position: absolute;
   inset: 0;
@@ -969,59 +863,246 @@ input[type="range"] {
   gap: 8px;
 }
 
-/* ===== Idle UI Auto-Hide (Stage Tab) ===== */
-.topbar,
-.stage-telemetry,
-.stage-dock,
-.quick-bar,
+.shell-origin {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* ===== Stage controls ===== */
+.stage-dock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  pointer-events: none;
+}
+
+.stage-dock > * {
+  pointer-events: auto;
+}
+
+.ignite {
+  appearance: none;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 166, 35, 0.6);
+  background: rgba(245, 166, 35, 0.2);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #FFDDA3;
+  font: 600 14px/1 var(--font-sans);
+  letter-spacing: 0.1em;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), opacity 500ms var(--ease-out);
+}
+
+.ignite:hover {
+  background: rgba(245, 166, 35, 0.3);
+}
+
+.ignite:active {
+  scale: 0.92;
+  background: rgba(245, 166, 35, 0.44);
+}
+
+.dock-btn {
+  appearance: none;
+  min-width: 64px;
+  height: 44px;
+  white-space: nowrap;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-strong);
+  background: rgba(17, 24, 39, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  font: 500 13px var(--font-sans);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), opacity 400ms var(--ease-out);
+}
+
+.dock-btn:hover {
+  background: var(--surface-2);
+}
+
+/* Charge ring under the finger; --power is written every frame. */
+.charge {
+  --power: 0;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.charge i {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  margin: -58px;
+  border-radius: 50%;
+  background: conic-gradient(#FFE3AE calc(var(--power) * 360deg), rgba(255, 227, 174, 0.14) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 92%, #0B0E17 94%);
+  mask: radial-gradient(closest-side, transparent 92%, #0B0E17 94%);
+  scale: calc(0.82 + var(--power) * 0.5);
+  animation: charge-in 180ms var(--ease-out);
+}
+
+.charge b {
+  position: absolute;
+  top: calc(-74px - var(--power) * 26px);
+  translate: -50% -50%;
+  white-space: nowrap;
+  font: 600 13px var(--font-sans);
+  color: #FFE9C4;
+  text-shadow: 0 1px 8px rgba(7, 9, 15, 0.9);
+}
+
+.charge.is-full i {
+  filter: drop-shadow(0 0 10px #FFC66B);
+}
+
+.charge.is-gone i {
+  scale: 2.1;
+  opacity: 0;
+  transition: scale 400ms var(--ease-out), opacity 400ms var(--ease-out);
+}
+
+.charge.is-gone b {
+  opacity: 0;
+  transition: opacity 200ms;
+}
+
+@keyframes charge-in {
+  from { scale: 0.2; opacity: 0; }
+}
+
+.combo {
+  position: fixed;
+  top: 20%;
+  right: 6%;
+  z-index: 26;
+  font: 700 clamp(22px, 4vw, 38px) var(--font-sans);
+  color: #FFE3AE;
+  text-shadow: 0 2px 18px rgba(7, 9, 15, 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.combo.is-pop {
+  animation: combo-pop 1.3s var(--ease-out);
+}
+
+@keyframes combo-pop {
+  0% { opacity: 1; scale: 1.35; }
+  18% { scale: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.now-playing,
+.bell-label,
 .stage-hint {
-  transition: transform 360ms var(--ease-out), opacity 320ms var(--ease-out);
-  will-change: transform, opacity;
+  position: fixed;
+  z-index: 25;
+  pointer-events: none;
+  text-shadow: 0 1px 10px rgba(7, 9, 15, 0.95), 0 0 3px rgba(7, 9, 15, 0.8);
+  transition: opacity 500ms var(--ease-out);
 }
 
-.app-shell.is-ui-hidden .topbar {
+.now-playing {
+  right: 24px;
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.now-playing b,
+.bell-label b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.now-playing span,
+.bell-label span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.bell-label {
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  width: max-content;
+  margin-top: -46px;
+  transform: translateX(-50%);
+}
+
+.stage-hint {
+  left: 50%;
+  bottom: 46%;
+  translate: -50% 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.stage-hint.is-hidden {
   opacity: 0;
-  transform: translateY(-20px);
+}
+
+/* ===== Idle: everything steps aside for the sky ===== */
+.topbar {
+  transition: translate 420ms var(--ease-out), opacity 360ms var(--ease-out);
+}
+
+.is-idle .topbar {
+  translate: 0 -120%;
+  opacity: 0;
   pointer-events: none;
 }
 
-.app-shell.is-ui-hidden .stage-dock {
-  opacity: 0;
-  transform: translateX(-50%) translateY(24px);
-  pointer-events: none;
-}
-
-.app-shell.is-ui-hidden .quick-bar {
-  opacity: 0;
-  transform: translateX(-50%) translateY(22px);
-  pointer-events: none;
-}
-
-.app-shell.is-ui-hidden .stage-telemetry {
-  opacity: 0;
-  transform: translateY(18px);
-  pointer-events: none;
-}
-
-.app-shell.is-ui-hidden .stage-hint {
+.is-idle .dock-btn,
+.is-idle .stage-hint {
   opacity: 0;
   pointer-events: none;
 }
 
-.quick-bar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.is-idle .ignite {
+  opacity: 0.42;
 }
 
-.quick-bar::-webkit-scrollbar {
-  display: none;
+.is-idle:not(.is-ringing) .bell-label {
+  opacity: 0;
+}
+
+.is-idle #fireworks-canvas-wrap {
+  cursor: none;
 }
 
 /* ===== Responsive Breakpoints ===== */
 @media (max-width: 900px) {
-  .countdown-pill,
-  .brand-sub,
-  .stage-telemetry {
+  .brand-sub {
     display: none;
   }
 
@@ -1036,23 +1117,6 @@ input[type="range"] {
   .tab-btn {
     padding: 6px 11px;
     font-size: 12px;
-  }
-
-  .quick-bar {
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 16px);
-  }
-
-  .stage-dock {
-    bottom: calc(16px + env(safe-area-inset-bottom));
-  }
-
-  .stage-hint {
-    bottom: calc(118px + env(safe-area-inset-bottom));
-    font-size: 11px;
-    max-width: calc(100vw - 24px);
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .gallery-panel {
@@ -1071,8 +1135,49 @@ input[type="range"] {
     padding: 7px 9px;
   }
 
-  .brand-domain {
+  .brand {
+    display: none;
+  }
+
+  .tab-nav {
+    width: 100%;
+  }
+
+  #countdown-label {
+    display: none;
+  }
+
+  .countdown-pill {
+    flex: 1;
+    justify-content: center;
+    height: 36px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  .stage-dock {
+    gap: 14px;
+  }
+
+  .now-playing {
+    right: 14px;
+    bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+
+  .bell-label b {
     font-size: 13px;
+  }
+
+  .bell-label span {
+    font-size: 11px;
+  }
+
+  .stage-hint {
+    bottom: 42%;
   }
 
   .topbar-actions {
@@ -1094,11 +1199,6 @@ input[type="range"] {
     min-height: 40px;
     padding: 9px 15px;
     font-size: 13px;
-  }
-
-  .quick-pill {
-    padding: 7px 13px;
-    font-size: 12px;
   }
 
   .studio-drawer {
@@ -1135,4 +1235,11 @@ input[type="range"] {
     flex: 1;
     justify-content: center;
   }
+}
+
+.stage-error {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(420px, 90vw);
 }

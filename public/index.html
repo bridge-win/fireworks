@@ -3,18 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>fireworks.xvis.cc — 全球 3D 祈福烟花舞台 & 实景画廊</title>
-  <meta name="description" content="fireworks.xvis.cc：全球顶级 3D HDR 丝带光轨实时互动烟花网站，集齐中国浏阳、日本花火、意大利旋风、马耳他连环爆等 20 种世界级烟花效果、4 大 3D 地标天际线与全球实景画廊。" />
+  <title>fireworks.xvis.cc — 点亮 2027 · 3D 祈福烟花与全球实景</title>
+  <meta name="description" content="在 3D 夜空亲手点燃 28 种世界名品烟花，按得越重绽放越大；敲响永乐大钟祈福，再看全球跨年烟花实景。" />
+  <meta name="theme-color" content="#07090F" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F5A623' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v4M12 18v4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M2 12h4M18 12h4M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/app.css" />
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
+    { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
+  <link rel="modulepreload" href="./vendor/three.module.min.js" />
 </head>
 <body>
   <div class="app-shell">
@@ -28,7 +26,7 @@
         </div>
         <div class="brand-title">
           <span class="brand-domain">fireworks.xvis.cc</span>
-          <span class="brand-sub">全球 20 大 3D 烟花 · 2027 城市祈福</span>
+          <span class="brand-sub">点亮 2027 · 城市祈福</span>
         </div>
       </div>
 
@@ -57,9 +55,6 @@
           <span class="countdown-value tabular" id="countdown-value">--:--:--</span>
         </div>
 
-        <button type="button" class="icon-btn" id="btn-orbit" aria-pressed="false" title="开启电影级 3D 环绕视角">
-          <span>3D 环绕</span>
-        </button>
 
         <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="开关烟花音效 (M)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -69,9 +64,6 @@
           <span>音效开</span>
         </button>
 
-        <button type="button" class="icon-btn" id="btn-calm" aria-pressed="false" title="柔和模式：降低频闪与模糊">
-          <span>柔和</span>
-        </button>
 
         <button type="button" class="icon-btn" id="btn-toggle-studio" aria-pressed="false" title="打开或收起烟花调参工坊">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -87,44 +79,27 @@
 
     <!-- TAB 1: 3D Interactive Fireworks Stage -->
     <main id="panel-stage" class="tab-panel stage-panel is-active" role="tabpanel">
-      <div id="fireworks-canvas-wrap" aria-label="3D 实时烟花夜空，点击任意位置释放超大定制烟花，拖拽旋转视角"></div>
+      <div id="fireworks-canvas-wrap" aria-label="3D 夜空：按下即升空，按得越久越重，烟花越大"></div>
 
+      <div class="now-playing" id="now-playing" role="status" aria-live="off"><b></b><span></span></div>
+      <div class="bell-label" id="bell-label" role="status" aria-live="polite"><b></b><span class="tabular"></span></div>
+      <div class="combo tabular" id="combo" aria-hidden="true"></div>
       <div class="wish-toast" id="wish-toast" role="status" aria-live="polite"></div>
+      <div class="stage-hint" id="stage-hint">按下夜空即刻升空 · 按住蓄力更大 · 滑动连放</div>
 
-      <div class="stage-hint" id="stage-hint">点击夜空释放超大烟花 · 拖拽旋转 3D 视角 · 滚轮缩放 · 空格齐射</div>
-
-      <div class="stage-telemetry">
-        <span class="telemetry-theme" id="telemetry-theme">2027 丁未火羊 · 红金鸿运</span>
-        <span class="telemetry-stats tabular" id="telemetry-stats">3D HDR Silk Trails · 正在点火...</span>
-      </div>
-
-      <!-- Quick-Launch Global Signature Shells Bar -->
-      <div class="quick-bar" aria-label="世界名品烟花一键点放">
-        <button type="button" class="quick-pill" data-quick-shell="auspicious_cloud">七彩祥云</button>
-        <button type="button" class="quick-pill" data-quick-shell="tree_of_life">生命之树</button>
-        <button type="button" class="quick-pill" data-quick-shell="sanshakudama">正三尺玉</button>
-        <button type="button" class="quick-pill" data-quick-shell="senrin">千轮菊</button>
-        <button type="button" class="quick-pill" data-quick-shell="nagaoka_phoenix">长冈凤凰</button>
-        <button type="button" class="quick-pill" data-quick-shell="farfalle">旋风蝴蝶</button>
-        <button type="button" class="quick-pill" data-quick-shell="gate_of_heaven">天空之门</button>
-        <button type="button" class="quick-pill" data-quick-text="2027">2027 字幕弹</button>
-      </div>
-
-      <!-- Bottom Floating Action Dock (One Lamp Primary CTA) -->
       <div class="stage-dock">
-        <button type="button" class="btn-primary" id="btn-salvo">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/>
-          </svg>
-          <span>齐射祈福</span>
+        <button type="button" class="dock-btn" id="btn-salvo">齐射</button>
+        <button type="button" class="ignite" id="btn-ignite" aria-label="点火：按住蓄力，松开绽放">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.9 1.8c.5 3.5-1.2 5-2.7 6.800C8.500 10.700 6.200 12.300 6.200 15.700A5.900 5.900 0 0 0 12 21.700a5.900 5.900 0 0 0 5.900-6c0-2.300-1-4.100-2.100-5.600-.3 1.300-.9 2.200-2 2.700.6-3.700.4-8-0.900-11z"/></svg>
+          <span>点火</span>
         </button>
-        <button type="button" class="btn-secondary" id="btn-quick-wish">放飞 2027 心愿</button>
+        <button type="button" class="dock-btn" id="btn-quick-wish">许愿</button>
       </div>
 
       <!-- Collapsible Right Floating Glass Pyro Studio Drawer -->
       <aside class="studio-drawer is-collapsed" id="studio-drawer" aria-label="烟花工坊与参数调节">
         <div class="studio-header">
-          <h2 class="studio-title">烟花工坊 · 全球 20 弹种</h2>
+          <h2 class="studio-title">烟花工坊</h2>
           <button type="button" class="icon-btn" id="btn-close-studio" aria-label="收起面板">收起</button>
         </div>
 
@@ -133,14 +108,14 @@
           <section class="studio-section">
             <div class="section-label">
               <span>2027 城市祈福许愿</span>
-              <span class="section-sub">前 4 字化作 3D 字幕弹</span>
+              <span class="section-sub">化作夜空中的烟花字</span>
             </div>
             <form class="wish-form" id="wish-form">
               <input
                 type="text"
                 id="wish-input"
                 class="text-input"
-                maxlength="40"
+                maxlength="8"
                 placeholder="写下心愿，如：平安顺遂"
               />
               <button type="submit" class="btn-primary">放飞</button>
@@ -156,7 +131,7 @@
             <div class="shell-grid" id="skyline-grid"></div>
           </section>
 
-          <!-- 8 Global & 2027 Presets -->
+          <!-- Presets -->
           <section class="studio-section">
             <div class="section-label">
               <span>全球盛典与 2027 祈福主题</span>
@@ -165,11 +140,11 @@
             <div class="preset-list" id="preset-list"></div>
           </section>
 
-          <!-- 20 Global Pyrotechnic Shells -->
+          <!-- Shell picker -->
           <section class="studio-section">
             <div class="section-label">
-              <span>选择世界烟花弹种（可多选）</span>
-              <span class="section-sub tabular" id="selected-shell-count">5 / 20</span>
+              <span>轮放弹种（可多选，点选即试放）</span>
+              <span class="section-sub tabular" id="selected-shell-count">28 / 28</span>
             </div>
             <div class="shell-grid" id="shell-grid"></div>
           </section>
@@ -182,13 +157,13 @@
             </div>
 
             <label class="slider-row">
-              <span class="slider-meta"><span>自动升空频率</span><span class="slider-val tabular" id="val-rate">1.25×</span></span>
-              <input type="range" id="slider-rate" min="0.3" max="2.4" step="0.05" value="1.25" />
+              <span class="slider-meta"><span>自动升空频率</span><span class="slider-val tabular" id="val-rate">1.00×</span></span>
+              <input type="range" id="slider-rate" min="0.3" max="2.4" step="0.05" value="1" />
             </label>
 
             <label class="slider-row">
-              <span class="slider-meta"><span>爆裂绽放规模</span><span class="slider-val tabular" id="val-scale">1.25×</span></span>
-              <input type="range" id="slider-scale" min="0.6" max="1.9" step="0.05" value="1.25" />
+              <span class="slider-meta"><span>爆裂绽放规模</span><span class="slider-val tabular" id="val-scale">1.00×</span></span>
+              <input type="range" id="slider-scale" min="0.6" max="1.9" step="0.05" value="1" />
             </label>
 
             <label class="slider-row">
@@ -202,30 +177,23 @@
             </label>
 
             <label class="slider-row">
-              <span class="slider-meta"><span>银雨劈啪强度</span><span class="slider-val tabular" id="val-crackle">55%</span></span>
-              <input type="range" id="slider-crackle" min="0" max="1" step="0.05" value="0.55" />
+              <span class="slider-meta"><span>银雨劈啪强度</span><span class="slider-val tabular" id="val-crackle">60%</span></span>
+              <input type="range" id="slider-crackle" min="0" max="1" step="0.05" value="0.6" />
             </label>
 
             <label class="slider-row">
-              <span class="slider-meta"><span>爆炸音浪音量</span><span class="slider-val tabular" id="val-volume">72%</span></span>
-              <input type="range" id="slider-volume" min="0" max="1" step="0.02" value="0.72" />
+              <span class="slider-meta"><span>爆炸音浪音量</span><span class="slider-val tabular" id="val-volume">80%</span></span>
+              <input type="range" id="slider-volume" min="0" max="1" step="0.02" value="0.8" />
             </label>
           </section>
 
           <!-- Behavior Switches -->
           <section class="studio-section">
-            <label class="toggle-row">
-              <span>持续自动升空（真实跨年节奏）</span>
-              <input type="checkbox" id="toggle-auto" checked />
-            </label>
-            <label class="toggle-row">
-              <span>点击屏幕瞬时引爆（跳过升空）</span>
-              <input type="checkbox" id="toggle-instant" />
-            </label>
-            <label class="toggle-row">
-              <span>真实声速延迟（343 m/s 音画差）</span>
-              <input type="checkbox" id="toggle-sos" />
-            </label>
+            <label class="toggle-row"><span>自动轮放（不点也持续升空）</span><input type="checkbox" id="toggle-auto" checked /></label>
+            <label class="toggle-row"><span>永乐大钟按时自鸣（整点 · 晨昏 · 节气）</span><input type="checkbox" id="toggle-bell" checked /></label>
+            <label class="toggle-row"><span>真实声速（先见光，后闻声）</span><input type="checkbox" id="toggle-sos" checked /></label>
+            <label class="toggle-row"><span>3D 环绕镜头</span><input type="checkbox" id="toggle-orbit" /></label>
+            <label class="toggle-row"><span>柔和模式（减弱闪光与震动）</span><input type="checkbox" id="toggle-calm" /></label>
           </section>
         </div>
       </aside>
@@ -236,9 +204,7 @@
       <div class="gallery-hero">
         <div>
           <h1 class="gallery-title">全球实景烟花画廊</h1>
-          <p class="gallery-subtitle">
-            收录悉尼海港大桥、浏阳天空剧院（七彩祥云 / 生命之树）、迪拜哈利法塔、台北 101、香港维多利亚港、日本长冈凤凰花火等 10 大世界级烟花盛典高清视频与实景资料。点击卡片即可沉浸观影，或一键切入 3D 舞台模拟同款地标与焰火。
-          </p>
+          <p class="gallery-subtitle">今夜的 2027 跨年现场、历年名场面与 2026 年实拍摄影。点开即看，或在 3D 夜空放一场同款。</p>
         </div>
       </div>
 
@@ -275,8 +241,8 @@
           <p class="modal-desc" id="modal-desc"></p>
           <div class="modal-actions">
             <button type="button" class="icon-btn" id="modal-alt-angle">切换备用机位</button>
-            <a class="icon-btn" id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none">查看报道来源 ↗</a>
-            <button type="button" class="btn-primary" id="modal-sim-3d">在 3D 舞台模拟同款</button>
+            <a class="icon-btn" id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none">查看来源 ↗</a>
+            <button type="button" class="btn-primary" id="modal-sim-3d">同款 3D</button>
           </div>
         </div>
       </div>

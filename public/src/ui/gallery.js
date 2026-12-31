@@ -5,11 +5,17 @@
 
 const CATEGORY_LABELS = {
   all: "全部实景",
-  nye_2027: "2027 跨年盛典",
-  china_blessing: "中国祈福名场面",
+  nye_2027: "2027 跨年",
+  nye_2026: "2026 跨年",
+  photo: "实拍摄影",
+  china_blessing: "中国名场面",
   world_festival: "世界花火祭",
   landmark: "地标大秀",
 };
+
+const PLAY_BADGE = `<span class="card-play-badge"><span class="play-circle" aria-hidden="true">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>
+</span></span>`;
 
 export class RealGallery {
   constructor({ items, onSimulatePreset }) {
@@ -119,15 +125,9 @@ export class RealGallery {
       card.className = "gallery-card";
 
       card.innerHTML = `
-        <button type="button" class="card-media" aria-label="播放 ${item.title_zh} 实景视频">
+        <button type="button" class="card-media" aria-label="${item.youtube_video_id ? "播放" : "查看"} ${item.title_zh}">
           <img src="${item.image_url}" alt="${item.title_zh}" loading="lazy" decoding="async" />
-          <span class="card-play-badge">
-            <span class="play-circle" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="7 4 20 12 7 20 7 4"></polygon>
-              </svg>
-            </span>
-          </span>
+          ${item.youtube_video_id ? PLAY_BADGE : ""}
           <span class="card-location-tag">${item.city_zh} · ${item.country_zh}</span>
           <span class="card-date-tag tabular">${item.event_date}</span>
         </button>
@@ -135,8 +135,8 @@ export class RealGallery {
           <h3 class="card-title">${item.title_zh}</h3>
           <p class="card-highlight">${item.highlight_zh}</p>
           <div class="card-footer">
-            <a class="card-link" href="${item.source_url}" target="_blank" rel="noopener noreferrer">官方 / 报道来源 ↗</a>
-            <button type="button" class="icon-btn btn-sim-3d">在 3D 舞台模拟</button>
+            <a class="card-link" href="${item.source_url}" target="_blank" rel="noopener noreferrer">${item.credit || "来源"} ↗</a>
+            <button type="button" class="icon-btn btn-sim-3d">同款 3D</button>
           </div>
         </div>
       `;
@@ -212,6 +212,10 @@ export class RealGallery {
     const wrap = document.getElementById("modal-video-wrap");
     const altBtn = document.getElementById("modal-alt-angle");
     if (!wrap || !this.currentModalItem) return;
+    if (!this.currentModalItem.youtube_video_id) {
+      wrap.innerHTML = `<img src="${this.currentModalItem.image_url}" alt="${this.currentModalItem.title_zh}" />`;
+      return;
+    }
     const vid = this.usingAltVideo && this.currentModalItem.alt_video_id
       ? this.currentModalItem.alt_video_id
       : this.currentModalItem.youtube_video_id;

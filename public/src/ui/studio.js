@@ -1,13 +1,10 @@
-/**
- * Pyro Studio Customizer, 3D Skyline Switcher & 20-Shell World Picker — fireworks.xvis.cc
- */
+/** Pyro Studio: skyline, preset, shell rotation, physics sliders and sky wishes. */
 
 export class PyroStudio {
-  constructor({ contract, engine, audio, onThemeChange, onWish }) {
+  constructor({ contract, engine, audio, onWish }) {
     this.contract = contract;
     this.engine = engine;
     this.audio = audio;
-    this.onThemeChange = onThemeChange;
     this.onWish = onWish;
 
     this.activePresetId = contract.blessing_presets[0].id;
@@ -97,7 +94,7 @@ export class PyroStudio {
       btn.className = "shell-chip";
       btn.title = `${shell.name_en} (${shell.origin_zh || "全球"}) · ${shell.chemistry}`;
       const dotColor = shell.default_colors[0] || "#FFD166";
-      const originTag = shell.origin_zh ? `<span style="margin-left:auto;font-size:10px;color:var(--text-muted);font-weight:400">${shell.origin_zh}</span>` : "";
+      const originTag = `<span class="shell-origin">${shell.origin_zh}</span>`;
 
       btn.innerHTML = `
         <span class="shell-chip-title">
@@ -118,7 +115,7 @@ export class PyroStudio {
           this.activeShellIds.add(shell.id);
         }
         this._syncShellState();
-        this.engine.launchRandom({ shellId: shell.id, isMega: true });
+        this.engine.launch({ shellId: shell.id, x: 0, y: this.engine.top * 0.64, power: 0.62, duration: 1.3, announce: true });
       });
 
       grid.appendChild(btn);
@@ -151,12 +148,8 @@ export class PyroStudio {
       burstScale: preset.burst_scale,
     });
 
-    if (this.onThemeChange) {
-      this.onThemeChange(preset.name_zh);
-    }
-
     if (firePreview) {
-      this.engine.triggerGrandSalvo();
+      this.engine.grandSalvo(null);
     }
   }
 
@@ -216,41 +209,24 @@ export class PyroStudio {
   }
 
   _bindToggles() {
-    const autoEl = document.getElementById("toggle-auto");
-    if (autoEl) {
-      autoEl.addEventListener("change", () =>
-        this.engine.updateConfig({ autoLaunch: autoEl.checked }),
-      );
-    }
-
-    const instantEl = document.getElementById("toggle-instant");
-    if (instantEl) {
-      instantEl.addEventListener("change", () =>
-        this.engine.updateConfig({ clickInstant: instantEl.checked }),
-      );
-    }
-
-    const sosEl = document.getElementById("toggle-sos");
-    if (sosEl) {
-      sosEl.addEventListener("change", () =>
-        this.audio.setSpeedOfSound(sosEl.checked),
-      );
-    }
+    const bind = (id, apply) => {
+      const el = document.getElementById(id);
+      el.addEventListener("change", () => apply(el.checked));
+    };
+    bind("toggle-auto", (on) => this.engine.updateConfig({ autoLaunch: on }));
+    bind("toggle-sos", (on) => this.audio.setSpeedOfSound(on));
+    bind("toggle-orbit", (on) => this.engine.updateConfig({ orbitTour: on }));
   }
 
   _bindWishForm() {
-    const form = document.getElementById("wish-form");
-    const input = document.getElementById("wish-input");
-    if (!form || !input) return;
-
+    const form = document.getElementById("wish-form"), input = document.getElementById("wish-input");
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim() || "2027 岁岁平安，城市灯火长明";
+      const text = input.value.replace(/\s+/g, "") || "岁岁平安";
       input.value = "";
+      input.blur();
       this.audio.unlock();
-      const shortSkyText = text.replace(/\s+/g, "").slice(0, 4) || "2027";
-      this.engine.triggerGrandSalvo(shortSkyText);
-      if (this.onWish) this.onWish(text);
+      this.onWish(text);
     });
   }
 }
