@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+echo "=== [1/5] Syncing & Validating Single Source of Truth (shared/contract.json) ==="
+mkdir -p public/data
+cp shared/contract.json public/data/contract.json
+
+python3 - << 'EOF'
+import json, pathlib, sys
+
+contract_path = pathlib.Path("shared/contract.json")
+public_path = pathlib.Path("public/data/contract.json")
+data = json.loads(contract_path.read_text(encoding="utf-8"))
+assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/contract.json out of sync"
+
+# Validate core counts
+assert len(data["shells"]) == 13, f"Expected 13 shells, got {len(data['shells'])}"
+assert len(data["blessing_presets"]) == 5, f"Expected 5 presets, got {len(data['blessing_presets'])}"
+assert len(data["gallery"]) == 10, f"Expected 10 gallery entries, got {len(data['gallery'])}"
+
+shell_ids = {s["id"] for s in data["shells"]}
+preset_ids = {p["id"] for p in data["blessing_presets"]}
+
+for p in data["blessing_presets"]:
+    for sid in p["shells"]:
+        assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
+
+for g in data["gallery"]:
+    assert len(g["youtube_video_id"]) == 11, f"Invalid YouTube ID in {g['id']}"
+    assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
+    assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
+
+print("OK: contract.json schema & referential integrity verified.")
+
+# WCAG 2.1 contrast & surface separation gate
+def rel_lum(hex_str):
+    h = hex_str.lstrip("#")
+    r, g, b = [int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    def lin(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+def ratio(c1, c2):
+    l1, l2 = rel_lum(c1), rel_lum(c2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+t = data["design_tokens"]
+s01 = ratio(t["surface_0"], t["surface_1"])
+s12 = ratio(t["surface_1"], t["surface_2"])
+assert s01 >= t["min_surface_ratio"], f"surface_0/surface_1 ratio {s01:.3f} < {t['min_surface_ratio']}"
+assert s12 >= t["min_surface_ratio"], f"surface_1/surface_2 ratio {s12:.3f} < {t['min_surface_ratio']}"
+
+for ink_key in ("text_primary", "text_secondary", "text_muted"):
+    c = ratio(t[ink_key], t["surface_2"])
+    assert c >= t["min_text_contrast"], f"{ink_key} vs surface_2 contrast {c:.2f} < {t['min_text_contrast']}"
+
+accent_cta = ratio(t["accent"], t["accent_ink"])
+assert accent_cta >= t["min_text_contrast"], f"accent/accent_ink contrast {accent_cta:.2f} < {t['min_text_contrast']}"
+
+print(f"OK: WCAG & Stilva surface ratios passed (s0/s1={s01:.2f}, s1/s2={s12:.2f}, primary={ratio(t['text_primary'], t['surface_2']):.2f}:1, muted={ratio(t['text_muted'], t['surface_2']):.2f}:1, accent={accent_cta:.2f}:1).")
+EOF
+
+echo "=== [2/5] Checking Repo Doc Budget (<= 5 .md files, AGENTS.md <= 80L & <= 12KB) ==="
+MD_COUNT=$(find . -maxdepth 3 -name "*.md" -not -path "./.git/*" | wc -l | tr -d ' ')
+if [ "$MD_COUNT" -gt 5 ]; then
+  echo "FAIL: Found $MD_COUNT .md files (max 5 allowed)."
+  exit 1
+fi
+AGENTS_LINES=$(wc -l < AGENTS.md | tr -d ' ')
+AGENTS_BYTES=$(wc -c < AGENTS.md | tr -d ' ')
+if [ "$AGENTS_LINES" -gt 80 ] || [ "$AGENTS_BYTES" -gt 12288 ]; then
+  echo "FAIL: AGENTS.md exceeds budget (${AGENTS_LINES}L, ${AGENTS_BYTES}B)."
+  exit 1
+fi
+echo "OK: ${MD_COUNT} .md files; AGENTS.md is ${AGENTS_LINES} lines (${AGENTS_BYTES} bytes)."
+
+echo "=== [3/5] Checking Anti-Slop & Accessibility Invariants ==="
+if grep -rn "bg-clip-text\|alert(" public/src public/styles public/index.html; then
+  echo "FAIL: Forbidden anti-slop pattern detected."
+  exit 1
+fi
+if ! grep -q "tabular-nums" public/styles/tokens.css; then
+  echo "FAIL: tabular-nums missing from tokens.css."
+  exit 1
+fi
+if ! grep -q "prefers-reduced-motion" public/styles/tokens.css; then
+  echo "FAIL: prefers-reduced-motion missing from tokens.css."
+  exit 1
+fi
+echo "OK: Anti-slop & accessibility tokens verified."
+
+echo "=== [4/5] Checking Required Files & Local Imports ==="
+for f in \
+  public/index.html \
+  public/styles/tokens.css \
+  public/styles/app.css \
+  public/src/main.js \
+  public/src/engine/audio.js \
+  public/src/engine/shells.js \
+  public/src/engine/fireworks3d.js \
+  public/src/ui/studio.js \
+  public/src/ui/gallery.js \
+  public/data/contract.json \
+  wrangler.toml; do
+  [ -f "$f" ] || { echo "FAIL: Missing $f"; exit 1; }
+done
+echo "OK: All required runtime files exist."
+
+echo "=== [5/5] Checking Gzipped Bundle Budget (< 60 KB) ==="
+GZIP_BYTES=$(cat public/styles/*.css public/src/*.js public/src/engine/*.js public/src/ui/*.js | gzip -c | wc -c | tr -d ' ')
+if [ "$GZIP_BYTES" -gt 61440 ]; then
+  echo "FAIL: Gzipped local JS+CSS bundle is ${GZIP_BYTES} bytes (> 60 KB budget)."
+  exit 1
+fi
+echo "OK: Local JS+CSS gzipped bundle is ${GZIP_BYTES} bytes (well under 60 KB budget)."
+echo "ALL INVARIANT GATES PASSED."

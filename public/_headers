@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/styles/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/src/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/data/contract.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
