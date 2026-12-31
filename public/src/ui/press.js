@@ -54,7 +54,8 @@ export class PressController {
 
   _orbit(dx, dy) {
     const { engine } = this, yaw = engine.targetYaw - dx * 0.004;
-    engine.targetYaw = engine.besideBell ? Math.max(-0.7, Math.min(0.7, yaw)) : yaw;
+    const limit = engine.besideBell ? 0.7 : (engine.world?.yawLimit ?? Infinity);
+    engine.targetYaw = Number.isFinite(limit) ? Math.max(-limit, Math.min(limit, yaw)) : yaw;
     engine.targetPitch = Math.max(-0.12, Math.min(1, engine.targetPitch + dy * 0.004));
   }
 

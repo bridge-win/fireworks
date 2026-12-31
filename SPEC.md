@@ -1,7 +1,8 @@
 # SPEC.md — fireworks.xvis.cc
 
 ## Product invariants
-1. **Real first**: skies are real 360° night panoramas, sounds are real recordings, effects imitate real shells. No synthesised sound, drawn cities, glow rings or decorative extras.
+1. **Real first**: every stage background is a credited real night photograph — either a 360° HDRI panorama (`pano360`) or a 3D depth-sculpted panoramic landmark (`relief3d`, using offline SegFormer solid/water masks + Depth-Anything-V2 3D relief depth) with real parallax, building occlusion, dynamic HDR flash illumination, and 3D mirrored water. Sounds are real recordings; effects imitate real shells. No synthesised sound, drawn cities, glow rings or decorative extras.
+2. **Global prayer scenes & exact picker**: 32 curated real prayer/blessing landmarks (16 China + 16 International), selectable directly from the floating Scene Picker (`换景`) with region filters (`全部` / `中国祈福` / `海外祈福`), search, thumbnails, and URL `?scene=` / `localStorage` persistence.
 2. **Two tabs**: a full-viewport 3D stage and a gallery of real fireworks (videos + credited photos).
 3. **The sky is never empty**: without input, every shell launches in rotation, with periodic "2027 + blessing" sky text and small finales.
 4. **Tap = launch**: a tap anywhere sends up a shell that bursts at the finger; force or hold time sets its size. No launch button.

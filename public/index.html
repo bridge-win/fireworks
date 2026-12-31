@@ -30,10 +30,26 @@
 
       <div class="dock" role="toolbar" aria-label="菜单">
         <button type="button" id="btn-bell" aria-pressed="false">敲钟</button>
-        <button type="button" id="btn-scene">换景</button>
+        <button type="button" id="btn-scene" aria-pressed="false">换景</button>
         <button type="button" id="btn-wish">许愿</button>
         <button type="button" id="btn-studio" aria-pressed="false">选烟花</button>
       </div>
+
+      <aside class="scene-drawer is-collapsed" id="scene-drawer" aria-label="选择祈福实景">
+        <div class="studio-header">
+          <h2 class="studio-title">祈福实景 <small id="scene-current-label"></small></h2>
+          <button type="button" class="round-btn" id="btn-close-scenes" aria-label="收起"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="scene-controls">
+          <div class="chip-row" id="scene-filters"></div>
+          <input type="search" id="scene-search" class="text-input scene-search" autocomplete="off" placeholder="搜索城市、古刹或祈福地…" aria-label="搜索祈福实景" />
+        </div>
+        <div class="scene-body">
+          <div class="scene-grid" id="scene-grid"></div>
+          <p class="scene-empty" id="scene-empty" hidden>未找到匹配的祈福实景</p>
+          <p class="scene-credit" id="scene-credit"></p>
+        </div>
+      </aside>
 
       <form class="wish-card" id="wish-form" aria-label="许愿" hidden>
         <div class="wish-row">

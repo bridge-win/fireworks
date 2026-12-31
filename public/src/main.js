@@ -4,6 +4,7 @@ import { Fireworks3DEngine } from "./engine/fireworks3d.js";
 import { BellKeeper } from "./ui/bell-keeper.js";
 import { RealGallery } from "./ui/gallery.js";
 import { PressController } from "./ui/press.js";
+import { ScenePicker } from "./ui/scenes.js";
 import { PyroStudio } from "./ui/studio.js";
 
 const MENU_MS = 2600, READING_MS = 9000;
@@ -65,11 +66,18 @@ async function bootstrap() {
   };
 
   // ---- menus: hidden until the pointer reaches an edge or a finger swipes vertically ----
-  const drawer = $("studio-drawer"), studioBtn = $("btn-studio"), wishForm = $("wish-form"), wishInput = $("wish-input");
+  const drawer = $("studio-drawer"), studioBtn = $("btn-studio");
+  const sceneDrawer = $("scene-drawer"), sceneBtn = $("btn-scene"), sceneSearch = $("scene-search");
+  const wishForm = $("wish-form"), wishInput = $("wish-input");
   const setDrawer = (open) => {
     drawer.classList.toggle("is-collapsed", !open);
     drawer.inert = !open;
     studioBtn.setAttribute("aria-pressed", String(open));
+  };
+  const setSceneDrawer = (open) => {
+    sceneDrawer.classList.toggle("is-collapsed", !open);
+    sceneDrawer.inert = !open;
+    sceneBtn.setAttribute("aria-pressed", String(open));
   };
   const setWish = (open) => {
     wishForm.hidden = !open;
@@ -77,17 +85,18 @@ async function bootstrap() {
     else wishInput.blur();
   };
   let menuTimer;
+  const panelOpen = () => !drawer.inert || !sceneDrawer.inert || !wishForm.hidden;
   const showMenu = (ms = MENU_MS) => {
     clearTimeout(menuTimer);
     body.classList.toggle("show-menu", ms > 0);
     if (ms > 0) menuTimer = setTimeout(() => {
-      if (document.activeElement === wishInput) return showMenu();
+      if (document.activeElement === wishInput || document.activeElement === sceneSearch) return showMenu();
       showMenu(0);
       setDrawer(false);
+      setSceneDrawer(false);
       setWish(false);
-    }, drawer.inert && wishForm.hidden ? ms : READING_MS);
+    }, !panelOpen() ? ms : READING_MS);
   };
-  const panelOpen = () => !drawer.inert || !wishForm.hidden;
   let pointerTimer;
   addEventListener("pointermove", (e) => {
     clearTimeout(pointerTimer);
@@ -97,7 +106,7 @@ async function bootstrap() {
     const edgeX = Math.min(180, Math.max(72, innerWidth * 0.1));
     const edgeY = Math.min(140, Math.max(84, innerHeight * 0.1));
     const atEdge = e.clientX < edgeX || e.clientX > innerWidth - edgeX || e.clientY < edgeY || e.clientY > innerHeight - edgeY;
-    if (atEdge || e.target.closest(".tab-nav, .dock, .studio-drawer, .wish-card")) {
+    if (atEdge || e.target.closest(".tab-nav, .dock, .studio-drawer, .scene-drawer, .wish-card")) {
       showMenu();
       clearTimeout(menuTimer); // stays while the pointer rests here
     } else if (body.classList.contains("show-menu")) {
@@ -106,10 +115,13 @@ async function bootstrap() {
     }
   }, { passive: true });
   document.documentElement.addEventListener("mouseleave", () => { if (body.classList.contains("show-menu")) showMenu(); });
-  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.closest(".dock, .tab-nav, .studio-drawer, .wish-card")) showMenu(READING_MS); });
-  drawer.addEventListener("scroll", () => { if (!drawer.inert) showMenu(); }, { passive: true, capture: true });
-  drawer.addEventListener("pointerdown", () => showMenu());
+  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.closest(".dock, .tab-nav, .studio-drawer, .scene-drawer, .wish-card")) showMenu(READING_MS); });
+  for (const panel of [drawer, sceneDrawer]) {
+    panel.addEventListener("scroll", () => { if (!panel.inert) showMenu(); }, { passive: true, capture: true });
+    panel.addEventListener("pointerdown", () => showMenu());
+  }
   setDrawer(false);
+  setSceneDrawer(false);
   for (const btn of tabs) btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   switchTab("stage");
 
@@ -129,19 +141,33 @@ async function bootstrap() {
   studio = new PyroStudio({ contract, engine, audio });
   studio.mount();
 
-  // ---- background ----
-  const { scenes } = contract;
-  let scene = Math.max(0, scenes.findIndex((s) => s.id === localStorage.getItem("scene")));
-  const setScene = (i) => {
-    scene = i % scenes.length;
-    localStorage.setItem("scene", scenes[scene].id);
-    engine.world.setScene(scenes[scene]);
+  // ---- 3D prayer scenes (exact picker) ----
+  const hint = $("stage-hint");
+  let hintTimer;
+  const say = (text) => {
+    hint.textContent = text;
+    hint.classList.add("is-visible");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
   };
-  setScene(scene);
-  $("btn-scene").addEventListener("click", () => {
-    setScene(scene + 1);
+  const scenePicker = new ScenePicker({
+    contract, engine,
+    onSelect: (scene) => {
+      setSceneDrawer(false);
+      showMenu(0);
+      say(`${scene.city_zh} · ${scene.name_zh} · ${scene.blessing_zh}`);
+    },
+    onNotice: (msg) => say(msg),
+  });
+  scenePicker.mount();
+  scenePicker.select(scenePicker.initialId());
+  sceneBtn.addEventListener("click", () => {
+    setDrawer(false);
+    setWish(false);
+    setSceneDrawer(sceneDrawer.inert);
     showMenu();
   });
+  $("btn-close-scenes").addEventListener("click", () => setSceneDrawer(false));
 
   // ---- wishes ----
   const sendWish = (text) => {
@@ -166,11 +192,13 @@ async function bootstrap() {
   }));
   $("btn-wish").addEventListener("click", () => {
     setDrawer(false);
+    setSceneDrawer(false);
     setWish(true);
     showMenu();
   });
   studioBtn.addEventListener("click", () => {
     setWish(false);
+    setSceneDrawer(false);
     setDrawer(drawer.inert);
     showMenu();
   });
@@ -190,14 +218,6 @@ async function bootstrap() {
     visitBell(!engine.besideBell);
     showMenu(500);
   });
-  const hint = $("stage-hint");
-  let hintTimer;
-  const say = (text) => {
-    hint.textContent = text;
-    hint.classList.add("is-visible");
-    clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
-  };
   const defaultHint = touch ? "点夜空放烟花 · 上下滑动打开菜单" : "点夜空放烟花 · 移到屏幕边缘打开菜单";
   const tapSoundHint = "轻点屏幕开启声音并放烟花";
   say(defaultHint);
@@ -222,6 +242,7 @@ async function bootstrap() {
     hint.classList.remove("is-visible");
     showMenu(0);
     setDrawer(false);
+    setSceneDrawer(false);
     setWish(false);
   });
   for (const type of ["touchstart", "touchend", "pointerdown", "click", "keydown"]) {
@@ -250,11 +271,12 @@ async function bootstrap() {
       if (gallery.isModalOpen()) gallery.closeModal();
       else if (panelOpen()) {
         setDrawer(false);
+        setSceneDrawer(false);
         setWish(false);
       } else if (engine.besideBell) visitBell(false);
       return;
     }
-    if (e.target.matches("input[type=text]") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === "Space" && onStage() && !e.target.closest("button, input, summary")) {
       e.preventDefault();
       if (!e.repeat) engine.grandSalvo(null);

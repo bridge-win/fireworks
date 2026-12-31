@@ -81,17 +81,22 @@ export class YongleBell {
     this.raycaster = new THREE.Raycaster();
   }
 
-  /** Reflect the place the bell hangs in. */
-  setSurroundings(sky, { heading, exposure }) {
-    const generator = new THREE.PMREMGenerator(this.renderer), scene = new THREE.Scene();
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), new THREE.ShaderMaterial({
+  /** Reflect the place the bell hangs in (supports both 360° panoramas and 3D relief photos). */
+  setSurroundings(sky, scene = {}) {
+    const look = scene.look || {};
+    const heading = look.heading ?? 0.5;
+    const exposure = look.exposure ?? (scene.gain ? scene.gain * 0.45 : 0.35);
+    const flip = scene.mode === "pano360" ? 0 : 1;
+    const generator = new THREE.PMREMGenerator(this.renderer), envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, uniforms: { sky: { value: sky } },
       vertexShader: "varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D sky; varying vec3 d;
-        void main() { vec3 n = normalize(d); vec2 uv = vec2(atan(n.x, -n.z) / 6.2831853 + ${heading.toFixed(4)}, min(acos(abs(n.y)) / 1.5707963, 0.999));
+        void main() { vec3 n = normalize(d); float v = min(acos(abs(n.y)) / 1.5707963, 0.999);
+          vec2 uv = vec2(fract(atan(n.x, -n.z) / 6.2831853 + ${heading.toFixed(4)}), ${flip ? "1.0 - v" : "v"});
           gl_FragColor = vec4(pow(texture2D(sky, uv).rgb, vec3(2.2)) * ${(0.35 + exposure).toFixed(3)} * (n.y < 0.0 ? 0.5 : 1.0), 1.0); }`,
     })));
-    const { texture } = generator.fromScene(scene, 0.02);
+    const { texture } = generator.fromScene(envScene, 0.02);
     generator.dispose();
     this.bronze.envMap?.dispose();
     this.bronze.envMap = this.plain.envMap = texture;

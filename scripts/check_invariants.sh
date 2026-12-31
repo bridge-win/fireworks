@@ -18,7 +18,10 @@ assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/cont
 
 assert len(data["shells"]) >= 36, f"Expected at least 36 shells, got {len(data['shells'])}"
 assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
-assert len(data["scenes"]) >= 4, f"Expected at least 4 scenes, got {len(data['scenes'])}"
+china_scenes = [s for s in data["scenes"] if s.get("scope") == "china"]
+global_scenes = [s for s in data["scenes"] if s.get("scope") == "global"]
+assert len(china_scenes) >= 15, f"Expected at least 15 China scenes, got {len(china_scenes)}"
+assert len(global_scenes) >= 10, f"Expected at least 10 Global scenes, got {len(global_scenes)}"
 assert len(data["gallery"]) >= 20, f"Expected at least 20 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
@@ -38,9 +41,16 @@ for g in data["gallery"]:
     assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
     assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
 
-for sid in scene_ids:
-    for size in ("4k", "8k"):
-        assert pathlib.Path(f"public/scenes/{sid}-{size}.webp").is_file(), f"Missing panorama {sid}-{size}"
+for s in data["scenes"]:
+    sid = s["id"]
+    assert s.get("credit") and s.get("source_url", "").startswith("https://"), f"Missing credit/source in scene {sid}"
+    assert (pathlib.Path("public") / s["thumb_url"]).is_file(), f"Missing thumb for {sid}"
+    if s.get("mode") == "pano360":
+        for size in ("4k", "8k"):
+            assert pathlib.Path(f"public/scenes/{sid}-{size}.webp").is_file(), f"Missing panorama {sid}-{size}"
+    else:
+        assert (pathlib.Path("public") / s["image_url"]).is_file(), f"Missing photo for {sid}"
+        assert (pathlib.Path("public") / s["maps_url"]).is_file(), f"Missing 3D maps for {sid}"
 
 played = set(re.findall(r"\b(?:boom|far|launch|crackle|bell)\d*\b", pathlib.Path("public/src/engine/audio.js").read_text(encoding="utf-8")))
 for f in pathlib.Path("public/audio").glob("*.mp3"):
@@ -134,6 +144,7 @@ for f in \
   public/audio/launch1.mp3 \
   public/audio/bell.mp3 \
   public/src/ui/studio.js \
+  public/src/ui/scenes.js \
   public/src/ui/gallery.js \
   public/data/contract.json \
   public/_headers \

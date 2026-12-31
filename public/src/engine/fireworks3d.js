@@ -63,7 +63,7 @@ export class Fireworks3DEngine {
     this.bell = new YongleBell(this.renderer);
     this.world = new NightWorld(this.pyro.uniforms, {
       sharp: !this.mobile && this.renderer.capabilities.maxTextureSize >= 8192,
-      onScene: (texture, scene) => this.bell.setSurroundings(texture, scene.look),
+      onScene: (texture, scene) => this.bell.setSurroundings(texture, scene),
     });
     this.post = new HdrPipeline(this.renderer);
     this.mirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
@@ -100,6 +100,7 @@ export class Fireworks3DEngine {
     const tilt = Math.atan((this.lookY - 7) / this.dist), half = (this.camera.fov * Math.PI) / 360;
     this.top = 7 + this.dist * Math.tan(tilt + half);
     this.halfW = this.dist * Math.tan(half) * this.aspect;
+    this.world?.fit(Math.atan(Math.tan(half) * this.aspect));
     this.pyro.uniforms.uPx.value = ph / (2 * Math.tan(half));
     this.pyro.uniforms.uRes.value.set(pw, ph);
     // The bell hangs low over the water between the shore and the barges.
@@ -116,6 +117,14 @@ export class Fireworks3DEngine {
   updateConfig(partial) {
     Object.assign(this.config, partial);
     if (partial.activeShellIds) this.rotation = 0;
+  }
+
+  async setScene(scene) {
+    const ok = await this.world.setScene(scene);
+    if (ok && Number.isFinite(this.world.yawLimit)) {
+      this.targetYaw = clamp(this.targetYaw, -this.world.yawLimit, this.world.yawLimit);
+    }
+    return ok;
   }
 
   // ---- timing ----
@@ -305,6 +314,7 @@ export class Fireworks3DEngine {
         });
       });
     });
+    this.world.bringToFront(8.2);
     this.quietUntil = this.time + 6.4; // keep the sky behind the words calm
   }
 
@@ -415,8 +425,13 @@ export class Fireworks3DEngine {
 
   /** Two viewpoints share one orbit: the whole sky from the shore, or low over the water beside the bell. */
   _moveCamera(dt) {
-    const now = performance.now(), sway = this.config.calmMode ? 0 : Math.sin(now * 0.00007) * 0.1;
-    if (this.config.orbitTour && !this.besideBell) this.targetYaw += dt * 0.05;
+    const now = performance.now(), limit = this.world?.yawLimit ?? Infinity;
+    const sway = this.config.calmMode ? 0 : Math.sin(now * 0.00007) * (Number.isFinite(limit) ? Math.min(0.08, limit * 0.45) : 0.1);
+    if (this.config.orbitTour && !this.besideBell) {
+      if (Number.isFinite(limit)) this.targetYaw = Math.sin(now * 0.00018) * limit * 0.88;
+      else this.targetYaw += dt * 0.05;
+    }
+    if (Number.isFinite(limit)) this.targetYaw = clamp(this.targetYaw, -limit, limit);
     const ease = 1 - Math.exp(-dt * 4);
     this.yaw += (this.targetYaw + sway - this.yaw) * ease;
     this.pitch += (this.targetPitch - this.pitch) * ease;
@@ -455,8 +470,8 @@ export class Fireworks3DEngine {
     const px = uPx.value;
     // Pass 1: the world flipped about the waterline, at quarter resolution.
     mirrored.scale.y = -1;
-    world.water.visible = pyro.emberMesh.visible = false;
-    world.uniforms.uFlip.value = -1;
+    pyro.emberMesh.visible = false;
+    world.setMirroring(true);
     uPx.value = px / 4;
     uRes.value.set(this.mirror.width, this.mirror.height);
     renderer.setRenderTarget(this.mirror);
@@ -464,8 +479,8 @@ export class Fireworks3DEngine {
     renderer.render(this.scene, this.camera);
     // Pass 2: the real view into the HDR buffer.
     mirrored.scale.y = 1;
-    world.water.visible = pyro.emberMesh.visible = true;
-    world.uniforms.uFlip.value = 1;
+    pyro.emberMesh.visible = true;
+    world.setMirroring(false);
     uPx.value = px;
     uRes.value.set(this.pixels.w, this.pixels.h);
     world.uniforms.uScreen.value.copy(uRes.value);
