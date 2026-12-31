@@ -32,7 +32,7 @@ function awaitNewYear(contract, onArrive) {
 async function bootstrap() {
   let contract;
   try {
-    const res = await fetch("./data/contract.json");
+    const res = await fetch("./data/contract.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     contract = await res.json();
   } catch (err) {
