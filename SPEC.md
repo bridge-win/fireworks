@@ -5,7 +5,7 @@
 2. **Two tabs**: a full-viewport 3D stage and a gallery of real fireworks (videos + credited photos).
 3. **The sky is never empty**: without input, every shell launches in rotation, with periodic "2027 + blessing" sky text and small finales.
 4. **Tap = launch**: a tap anywhere sends up a shell that bursts at the finger; force or hold time sets its size. No launch button.
-5. **Menus are hidden by default**: the pointer reaching the top or bottom edge, or a finger swiping in from one, reveals the tab pill and four buttons (bell, scene, wish, effect). They leave on their own.
+5. **Menus are hidden by default**: moving the pointer within the outer 10% edge (clamped) on any side, or swiping vertically anywhere on touch screens, reveals the tab pill and four buttons (bell, scene, wish, effect). They leave on their own.
 6. **Everything is audible**: each shell has a launch blast and a burst, never an ascent sound. Automatic shells obey the speed of sound.
 7. **Yongle Bell**: stands in the 3D world; the camera glides beside it to strike. It sways under half a degree, and its sound ducks the fireworks. Rings itself on each hour (1), each double-hour 时辰 (3), dawn 05:00 / dusk 19:00 (18), the exact moment of each solar term (24), and New Year / Spring Festival midnight (108).
 8. **Portable assets**: Three.js, audio, panoramas and photos are self-hosted; no runtime CDN dependency.

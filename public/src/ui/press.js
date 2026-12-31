@@ -2,9 +2,9 @@
  * Touch and mouse → fireworks. Tap the sky and a shell bursts exactly there; harder or longer presses
  * make bigger ones, using whatever the hardware can sense: pen / touch pressure, iOS Touch.force,
  * Safari Force Touch trackpads, or a tap's jolt on the phone accelerometer.
- * Swipes that start near the top or bottom edge open the menu instead; two fingers (or the right button) orbit.
+ * A vertical swipe anywhere on screen opens the menu; two fingers (or the right button) orbit.
  */
-const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, EDGE = 0.16, EDGE_PULL = 34;
+const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, PULL = 34;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 class ForceSensor {
@@ -75,11 +75,10 @@ export class PressController {
       }
       return;
     }
-    const { ndc } = this.engine.worldPoint(e.clientX, e.clientY), v = e.clientY / innerHeight;
+    const { ndc } = this.engine.worldPoint(e.clientX, e.clientY);
     if (this.engine.bell.hitTest(ndc, this.engine.camera)) entry.mode = "bell";
-    else if (e.pointerType === "touch" && (v < EDGE || v > 1 - EDGE)) entry.mode = "edge"; // tap or menu swipe? wait for the finger to tell
     else this._fire(entry);
-    entry.canPull = e.pointerType === "touch" && entry.mode !== "sky";
+    entry.canPull = e.pointerType === "touch" && entry.mode !== "orbit";
   }
 
   _fire(entry) {
@@ -100,7 +99,7 @@ export class PressController {
     const dx = e.clientX - entry.x, dy = e.clientY - entry.y;
     entry.pressure = e.pressure;
     if (entry.canPull && this._pullsMenu(entry, e)) {
-      if (entry.mode === "sky") this._release(entry); // a slow frame already took the swipe for a tap; its shell flies on
+      if (entry.mode === "sky") this._release(entry); // let the tap's shell fly on
       entry.mode = "spent";
       entry.canPull = false;
       this.onBellPull(0);
@@ -121,10 +120,10 @@ export class PressController {
     entry.y = e.clientY;
   }
 
-  /** A mostly vertical drag inwards from where the finger landed. */
+  /** A mostly vertical swipe anywhere on screen reveals the menu. */
   _pullsMenu(entry, e) {
     const pull = e.clientY - entry.y0;
-    return entry.mode !== "orbit" && Math.abs(pull) > EDGE_PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0) && entry.y0 < innerHeight * EDGE === pull > 0;
+    return entry.mode !== "orbit" && Math.abs(pull) > PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0);
   }
 
   _tick() {
@@ -133,8 +132,7 @@ export class PressController {
       if (entry.mode === "bell") {
         entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01(held / 900));
         this.onBellPull(entry.power);
-      } else if (entry.mode === "edge" && held > 220) this._fire(entry);
-      else if (entry.mode === "sky" && !entry.shell.released) {
+      } else if (entry.mode === "sky" && !entry.shell.released) {
         entry.shell.power = this._power(entry);
         if (held > (FULL_HOLD + 1.1) * 1000) this._release(entry);
       }
@@ -152,7 +150,6 @@ export class PressController {
     if (!entry) return;
     this.active.delete(e.pointerId);
     if (e.type === "pointercancel" && entry.mode !== "sky") return void this.onBellPull(0);
-    if (entry.mode === "edge") this._fire(entry);
     if (entry.mode === "bell") this.onBellRelease(entry.power ?? 0.3);
     else if (entry.mode === "sky" && !entry.shell.released) this._release(entry);
   }

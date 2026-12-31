@@ -64,7 +64,7 @@ async function bootstrap() {
     showMenu(name === "stage" ? 0 : MENU_MS);
   };
 
-  // ---- menus: hidden until the pointer reaches an edge or a finger swipes in from one ----
+  // ---- menus: hidden until the pointer reaches an edge or a finger swipes vertically ----
   const drawer = $("studio-drawer"), studioBtn = $("btn-studio"), wishForm = $("wish-form"), wishInput = $("wish-input");
   const setDrawer = (open) => {
     drawer.classList.toggle("is-collapsed", !open);
@@ -94,7 +94,10 @@ async function bootstrap() {
     body.classList.remove("is-idle");
     pointerTimer = setTimeout(() => body.classList.add("is-idle"), MENU_MS);
     if (e.pointerType !== "mouse" || !onStage() || e.buttons) return;
-    if (e.clientY < 90 || e.clientY > innerHeight - 110 || e.target.closest(".studio-drawer, .wish-card")) {
+    const edgeX = Math.min(180, Math.max(72, innerWidth * 0.1));
+    const edgeY = Math.min(140, Math.max(84, innerHeight * 0.1));
+    const atEdge = e.clientX < edgeX || e.clientX > innerWidth - edgeX || e.clientY < edgeY || e.clientY > innerHeight - edgeY;
+    if (atEdge || e.target.closest(".tab-nav, .dock, .studio-drawer, .wish-card")) {
       showMenu();
       clearTimeout(menuTimer); // stays while the pointer rests here
     } else if (body.classList.contains("show-menu")) {
@@ -195,7 +198,7 @@ async function bootstrap() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
   };
-  say(touch ? "点夜空放烟花 · 从屏幕上下边缘滑出菜单" : "点夜空放烟花 · 移到屏幕上下边缘打开菜单");
+  say(touch ? "点夜空放烟花 · 上下滑动打开菜单" : "点夜空放烟花 · 移到屏幕边缘打开菜单");
 
   new PressController({
     surface: engine.container, engine, audio,
