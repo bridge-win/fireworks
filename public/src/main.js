@@ -106,7 +106,7 @@ async function bootstrap() {
     const edgeX = Math.min(180, Math.max(72, innerWidth * 0.1));
     const edgeY = Math.min(140, Math.max(84, innerHeight * 0.1));
     const atEdge = e.clientX < edgeX || e.clientX > innerWidth - edgeX || e.clientY < edgeY || e.clientY > innerHeight - edgeY;
-    if (atEdge || e.target.closest(".tab-nav, .dock, .studio-drawer, .scene-drawer, .wish-card")) {
+    if (atEdge || e.target.closest(".tab-nav, .dock, .nav-pad, .studio-drawer, .scene-drawer, .wish-card")) {
       showMenu();
       clearTimeout(menuTimer); // stays while the pointer rests here
     } else if (body.classList.contains("show-menu")) {
@@ -115,7 +115,7 @@ async function bootstrap() {
     }
   }, { passive: true });
   document.documentElement.addEventListener("mouseleave", () => { if (body.classList.contains("show-menu")) showMenu(); });
-  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.closest(".dock, .tab-nav, .studio-drawer, .scene-drawer, .wish-card")) showMenu(READING_MS); });
+  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.closest(".dock, .tab-nav, .nav-pad, .studio-drawer, .scene-drawer, .wish-card")) showMenu(READING_MS); });
   for (const panel of [drawer, sceneDrawer]) {
     panel.addEventListener("scroll", () => { if (!panel.inert) showMenu(); }, { passive: true, capture: true });
     panel.addEventListener("pointerdown", () => showMenu());
@@ -218,7 +218,7 @@ async function bootstrap() {
     visitBell(!engine.besideBell);
     showMenu(500);
   });
-  const defaultHint = touch ? "点夜空放烟花 · 上下滑动打开菜单" : "点夜空放烟花 · 移到屏幕边缘打开菜单";
+  const defaultHint = touch ? "点夜空放烟花 · 双指捏合前进后退 · 上下滑动打开菜单" : "点夜空放烟花 · 滚轮或 WASD 前进后退 · 右键环视";
   const tapSoundHint = "轻点屏幕开启声音并放烟花";
   say(defaultHint);
 
@@ -232,11 +232,36 @@ async function bootstrap() {
     if (audio.enabled && !audio.ready && onStage() && !panelOpen()) say(tapSoundHint);
   }, 250);
 
-  new PressController({
+  const press = new PressController({
     surface: engine.container, engine, audio,
     onBellPull: (power) => engine.bell.draw(power),
     onBellRelease: (power) => keeper.strikeByHand(power),
     onEdgeSwipe: () => showMenu(),
+  });
+  // Floating glass Walk Pad: tap or hold to walk forward/back/left/right, center resets view
+  const navPad = $("nav-pad");
+  const stopPad = () => {
+    press.setPad(null);
+    for (const b of navPad.querySelectorAll(".is-held")) b.classList.remove("is-held");
+  };
+  for (const btn of navPad.querySelectorAll("[data-move]")) {
+    const dir = btn.dataset.move;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
+      btn.classList.add("is-held");
+      press.setPad(dir);
+      // Immediate gentle nudge so single taps also step smoothly
+      engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
+      showMenu(READING_MS);
+    });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { stopPad(); showMenu(); });
+  }
+  $("btn-reset-view").addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    engine.resetView();
+    showMenu();
+    say("已复位视角");
   });
   engine.container.addEventListener("pointerdown", () => {
     hint.classList.remove("is-visible");

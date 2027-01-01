@@ -50,9 +50,9 @@
       "thumb_url": "scenes/bund-thumb.webp",
       "look": {
         "heading": 0.615,
-        "exposure": 0.34,
-        "contrast": 2.7,
-        "highlights": 2.5
+        "exposure": 0.24,
+        "contrast": 3.05,
+        "highlights": 3.6
       },
       "credit": "Poly Haven (shanghai_bund) · CC0",
       "source_url": "https://polyhaven.com/a/shanghai_bund"

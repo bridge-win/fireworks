@@ -22,7 +22,49 @@
 }
 .tab-nav { top: calc(16px + env(safe-area-inset-top)); translate: -50% -24px; }
 .dock { bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 24px; }
-.show-menu .tab-nav, .show-menu .dock, .tab-nav:focus-within, .dock:focus-within, [data-tab="gallery"] .tab-nav { translate: -50% 0; opacity: 1; visibility: visible; }
+.show-menu .tab-nav, .show-menu .dock, .show-menu .nav-pad, .tab-nav:has(:focus-visible), .dock:has(:focus-visible), .nav-pad:has(:focus-visible), [data-tab="gallery"] .tab-nav { translate: -50% 0; opacity: 1; visibility: visible; }
+.show-menu .nav-pad, .nav-pad:has(:focus-visible) { translate: 0 0; }
+.show-menu .stage-hint { opacity: 0; }
+.nav-pad {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 32;
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
+  gap: 2px;
+  padding: 5px;
+  border-radius: 22px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 24px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: translate 320ms var(--ease-out), opacity 240ms var(--ease-out), visibility 240ms;
+}
+.nav-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.nav-btn:hover, .nav-btn.is-held { background: var(--surface-2); }
+.nav-btn.is-held { color: var(--accent); }
+.nav-fwd { grid-column: 2; grid-row: 1; }
+.nav-left { grid-column: 1; grid-row: 2; }
+.nav-reset { grid-column: 2; grid-row: 2; color: var(--text-secondary); }
+.nav-right { grid-column: 3; grid-row: 2; }
+.nav-back { grid-column: 2; grid-row: 3; }
 .tab-btn, .dock button {
   appearance: none;
   border: 0;
@@ -348,6 +390,7 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 /* ===== Phones ===== */
 @media (max-width: 600px) {
   .dock button { min-width: 0; padding: 0 16px; height: 44px; }
+  .nav-pad { right: calc(12px + env(safe-area-inset-right)); bottom: calc(82px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
   .studio-drawer { width: calc(100vw - 16px); bottom: calc(80px + env(safe-area-inset-bottom)); max-height: 60dvh; }
   .scene-drawer { width: calc(100vw - 16px); bottom: calc(80px + env(safe-area-inset-bottom)); max-height: 64dvh; }
   .scene-search { font-size: 16px; }

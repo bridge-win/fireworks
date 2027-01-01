@@ -171,14 +171,14 @@ const SMOKE_VERT = /* glsl */ `
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vCol = vec4(0.0); vSeed = a2.y;
     if (age < 0.0 || f >= 1.0) return;
     vec3 p = a0.xyz + a1.xyz * (1.0 - exp(-1.4 * age)) / 1.4 + vec3(uWind * 1.6, 0.35, 0.0) * age;
-    vec3 lit = vec3(0.006, 0.008, 0.013) + a3.rgb * (1.0 - f) * (1.0 - f);
+    vec3 lit = vec3(0.002, 0.003, 0.005) + a3.rgb * (1.0 - f) * (1.0 - f);
     for (int i = 0; i < ${FLASHES}; i++) {
-      vec3 d = uFlashPos[i] - p; lit += mix(vec3(dot(uFlashCol[i], vec3(0.33))), uFlashCol[i], 0.4) * 0.2 / (1.0 + dot(d, d) * 0.0055);
+      vec3 d = uFlashPos[i] - p; lit += mix(vec3(dot(uFlashCol[i], vec3(0.33))), uFlashCol[i], 0.45) * 0.09 / (1.0 + dot(d, d) * 0.0075);
     }
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = min(a2.x * (0.45 + 1.3 * sqrt(f)) * uPx / max(1.0, -mv.z), 500.0);
+    gl_PointSize = min(a2.x * (0.4 + 0.95 * sqrt(f)) * uPx / max(1.0, -mv.z), 240.0);
     gl_Position = projectionMatrix * mv;
-    vCol = vec4(lit, a2.z * smoothstep(0.0, 0.08, f) * pow(1.0 - f, 1.4));
+    vCol = vec4(lit, a2.z * smoothstep(0.0, 0.08, f) * pow(1.0 - f, 1.6));
   }
 `;
 const SMOKE_FRAG = /* glsl */ `

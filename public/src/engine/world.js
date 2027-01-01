@@ -10,10 +10,10 @@ import * as THREE from "three";
 import { FLASHES } from "./pyro.js";
 
 const FADE_OUT = 0.22, FADE_IN = 0.65;
-const SWAY = 0.085;
+const SWAY = 0.14;
 const TILT = 1.13;
 const MIN_SKY = 0.42;
-const MIN_GROUND = 0.30;
+const MIN_GROUND = 0.36;
 
 const FLASH_LIGHT = /* glsl */ `
   uniform vec3 uFlashPos[${FLASHES}]; uniform vec3 uFlashCol[${FLASHES}];
@@ -43,9 +43,10 @@ const PANO_FRAG = /* glsl */ `
     for (int i = 0; i < ${FLASHES}; i++) {
       float c = max(dot(d, normalize(uFlashPos[i] - cameraPosition * vec3(1.0, 0.2, 1.0))), 0.0);
       lit += uFlashCol[i];
-      col += uFlashCol[i] * (pow(c, 34.0) * 0.0045 + pow(c, 6.0) * 0.0005);
+      col += uFlashCol[i] * (pow(c, 48.0) * 0.0035 + pow(c, 12.0) * 0.00025);
     }
-    col *= 1.0 + lit * 0.10 * exp(-max(d.y, 0.0) * 9.0);
+    col *= 1.0 + lit * 0.06 * exp(-max(d.y, 0.0) * 10.0);
+    col = max(col - vec3(0.0035), vec3(0.0));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -111,8 +112,8 @@ const RELIEF_VERT = /* glsl */ `
     float inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
     vec3 m = texture2D(uMaps, vec2(clamp(uv.x, 0.002, 0.998), 1.0 - clamp(uv.y, 0.002, 0.998))).rgb;
     // Sculpt solid landmarks inward in 3D space based on real monocular depth for true camera parallax
-    float pull = m.b * smoothstep(0.22, 0.75, m.r) * inBox * uRelief;
-    vec3 displaced = position * (1.0 - pull * 0.34);
+    float pull = m.b * smoothstep(0.20, 0.72, m.r) * inBox * uRelief;
+    vec3 displaced = position * (1.0 - pull * 0.42);
     vec4 w = modelMatrix * vec4(displaced, 1.0);
     vW = w.xyz;
     vViewDir = w.xyz - cameraPosition;
@@ -165,10 +166,10 @@ const RELIEF_FRAG = /* glsl */ `
     vec3 light = vec3(0.0), haze = vec3(0.0);
     for (int i = 0; i < ${FLASHES}; i++) {
       float c = max(dot(vd, normalize(uFlashPos[i] - cameraPosition * vec3(1.0, 0.2, 1.0))), 0.0);
-      haze += uFlashCol[i] * (pow(c, 30.0) * 0.015 + pow(c, 5.0) * 0.0020);
-      light += uFlashCol[i] * (0.02 + 0.11 * pow(c, 6.0));
+      haze += uFlashCol[i] * (pow(c, 42.0) * 0.008 + pow(c, 10.0) * 0.0008);
+      light += uFlashCol[i] * (0.004 + 0.085 * pow(c, 7.0));
     }
-    vec3 col = photo * (1.0 + light * (0.35 + 0.68 * solid)) + (photo + 0.004) * light * solid * 0.48 + haze * (1.0 - max(solid, water));
+    vec3 col = photo * (1.0 + light * (0.28 + 0.72 * solid)) + (photo + 0.0012) * light * solid * 0.34 + haze * (1.0 - max(solid, water));
     #ifdef OCCLUDER
       gl_FragColor = vec4(col * (1.0 - uOccluder), solid * uHide);
     #else
@@ -214,11 +215,12 @@ const RELIEF_WATER_FRAG = /* glsl */ `
 `;
 
 export class NightWorld {
-  constructor(uniforms, { sharp, onScene, onError }) {
+  constructor(uniforms, { sharp, maxAnisotropy = 8, onScene, onError }) {
     const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     black.needsUpdate = true;
     this.black = black;
     this.sharp = sharp;
+    this.maxAnisotropy = maxAnisotropy;
     this.onScene = onScene;
     this.onError = onError;
     this.uniforms = {
@@ -244,7 +246,7 @@ export class NightWorld {
     this.panoWater.visible = false;
 
     // Mode 2 meshes (3D depth-sculpted photorealistic stage)
-    const dome = new THREE.SphereGeometry(420, 144, 72);
+    const dome = new THREE.SphereGeometry(360, 160, 80);
     this.reliefBackdrop = new THREE.Mesh(dome, mat(RELIEF_VERT, RELIEF_FRAG, { side: THREE.DoubleSide, depthWrite: false }));
     this.reliefBackdrop.renderOrder = -10;
     this.reliefBackdrop.frustumCulled = false;
@@ -323,7 +325,9 @@ export class NightWorld {
       textures.forEach((t) => t.dispose());
       return false;
     }
-    textures[0].anisotropy = 4;
+    textures[0].anisotropy = this.maxAnisotropy;
+    textures[0].minFilter = THREE.LinearMipmapLinearFilter;
+    textures[0].magFilter = THREE.LinearFilter;
     textures[1].minFilter = THREE.LinearFilter;
     textures[1].magFilter = THREE.LinearFilter;
     textures[1].generateMipmaps = false;

@@ -27,7 +27,7 @@ export class Fireworks3DEngine {
     };
     const coarse = matchMedia("(pointer: coarse)").matches;
     this.mobile = coarse || Math.min(innerWidth, innerHeight) < 560;
-    this.maxRatio = this.mobile ? 1.6 : 1.75;
+    this.maxRatio = 2;
     this.quality = 1;
     this.time = 0;
     this.shake = 0;
@@ -42,6 +42,9 @@ export class Fireworks3DEngine {
     this.quietUntil = 0;
     this.yaw = this.targetYaw = this.bellYaw = 0;
     this.pitch = this.targetPitch = 0;
+    this.walkX = this.targetWalkX = 0;
+    this.walkY = this.targetWalkY = 0;
+    this.walkZ = this.targetWalkZ = 0;
     this.closeUp = this.targetCloseUp = 0; // 0 = whole sky, 1 = beside the bell
     this.running = true;
     this.launched = 0;
@@ -63,6 +66,7 @@ export class Fireworks3DEngine {
     this.bell = new YongleBell(this.renderer);
     this.world = new NightWorld(this.pyro.uniforms, {
       sharp: !this.mobile && this.renderer.capabilities.maxTextureSize >= 8192,
+      maxAnisotropy: Math.min(16, this.renderer.capabilities.getMaxAnisotropy()),
       onScene: (texture, scene) => this.bell.setSurroundings(texture, scene),
     });
     this.post = new HdrPipeline(this.renderer);
@@ -121,10 +125,27 @@ export class Fireworks3DEngine {
 
   async setScene(scene) {
     const ok = await this.world.setScene(scene);
-    if (ok && Number.isFinite(this.world.yawLimit)) {
-      this.targetYaw = clamp(this.targetYaw, -this.world.yawLimit, this.world.yawLimit);
+    if (ok) {
+      this.resetView();
+      if (Number.isFinite(this.world.yawLimit)) {
+        this.targetYaw = clamp(this.targetYaw, -this.world.yawLimit, this.world.yawLimit);
+      }
     }
     return ok;
+  }
+
+  /** Smooth 3D free-roam movement along camera facing direction (forward/back, strafe left/right, rise/lower). */
+  move({ forward = 0, right = 0, up = 0 } = {}) {
+    if (this.besideBell && (Math.abs(forward) > 0.2 || Math.abs(right) > 0.2)) this.besideBell = false;
+    this.targetWalkZ = clamp(this.targetWalkZ - forward, -58, 52);
+    this.targetWalkX = clamp(this.targetWalkX + right, -42, 42);
+    this.targetWalkY = clamp(this.targetWalkY + up, -3.5, 24);
+  }
+
+  /** Glide smoothly back to the ideal framed vantage point. */
+  resetView() {
+    this.targetWalkX = this.targetWalkY = this.targetWalkZ = 0;
+    this.targetYaw = this.targetPitch = 0;
   }
 
   // ---- timing ----
@@ -147,10 +168,10 @@ export class Fireworks3DEngine {
   }
 
   _smoke(p, size, density, t, tint) {
-    if (this.config.calmMode) density *= 0.5;
-    for (let i = 0, n = this.mobile ? 2 : 4; i < n; i++) {
-      this.pyro.addSmoke(p.x + rand(-0.3, 0.3) * size, p.y + rand(-0.25, 0.25) * size, p.z + rand(-0.3, 0.1) * size,
-        rand(-0.5, 0.9) * size * 0.35, rand(-0.3, 0.6) * size * 0.3, 0, t, rand(4.5, 8), size * rand(1, 1.7), density, tint);
+    density *= this.config.calmMode ? 0.18 : 0.34;
+    for (let i = 0, n = this.mobile ? 1 : 2; i < n; i++) {
+      this.pyro.addSmoke(p.x + rand(-0.25, 0.25) * size, p.y + rand(-0.2, 0.2) * size, p.z + rand(-0.25, 0.1) * size,
+        rand(-0.4, 0.7) * size * 0.28, rand(-0.2, 0.5) * size * 0.25, 0, t, rand(2.2, 4.0), size * rand(0.75, 1.15), density, tint);
     }
   }
 
@@ -252,7 +273,7 @@ export class Fireworks3DEngine {
     const ndc = new THREE.Vector2(v.x, v.y);
     const dir = v.unproject(this.camera).sub(this.camera.position).normalize();
     const n = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), d = -n.dot(this.camera.position) / n.dot(dir);
-    const p = this.camera.position.clone().addScaledVector(dir, d > 0 && d < 400 ? d : this.dist);
+    const p = this.camera.position.clone().addScaledVector(dir, d > 35 && d < 320 ? d : clamp(this.dist + this.walkZ, 50, 220));
     return { ndc, p: { x: p.x, y: Math.max(9, p.y), z: p.z } };
   }
 
@@ -432,17 +453,23 @@ export class Fireworks3DEngine {
       else this.targetYaw += dt * 0.05;
     }
     if (Number.isFinite(limit)) this.targetYaw = clamp(this.targetYaw, -limit, limit);
-    const ease = 1 - Math.exp(-dt * 4);
+    const ease = 1 - Math.exp(-dt * 4.8);
     this.yaw += (this.targetYaw + sway - this.yaw) * ease;
     this.pitch += (this.targetPitch - this.pitch) * ease;
+    this.walkX += (this.targetWalkX - this.walkX) * ease;
+    this.walkY += (this.targetWalkY - this.walkY) * ease;
+    this.walkZ += (this.targetWalkZ - this.walkZ) * ease;
     this.closeUp += (this.targetCloseUp - this.closeUp) * (1 - Math.exp(-dt * 2.2));
     this.shake *= Math.exp(-dt * 5.5);
     this._placeBell(ease);
-    const { yaw, dist, portrait } = this, j = this.shake, t = now * 0.001, k = this.closeUp, u = k * k * (3 - 2 * k), bell = this.bell.group.position;
+    const { yaw, dist, portrait, walkX, walkY, walkZ } = this, j = this.shake, t = now * 0.001, k = this.closeUp, u = k * k * (3 - 2 * k), bell = this.bell.group.position;
     const around = (o, x, z) => [o.x + x * Math.cos(yaw) + z * Math.sin(yaw), o.z + z * Math.cos(yaw) - x * Math.sin(yaw)];
-    const [wx, wz] = around({ x: 0, z: 0 }, 0, dist), [cx, cz] = around(bell, lerp(8, 1.5, portrait), lerp(22, 29, portrait)), [lx, lz] = around(bell, lerp(3.2, 0.4, portrait), 0);
-    this.camera.position.set(lerp(wx, cx, u) + Math.sin(t * 71) * j * 0.6, lerp(7 + this.pitch * 30, 3 + Math.max(0, this.pitch) * 8, u) + Math.sin(t * 83) * j * 0.6, lerp(wz, cz, u));
-    this.camera.lookAt(lerp(0, lx, u) + Math.sin(t * 59) * j * 0.5, lerp(this.lookY, lerp(11.2, 13, portrait), u) + Math.sin(t * 67) * j * 0.6, lerp(0, lz, u));
+    const [wx, wz] = around({ x: 0, z: 0 }, walkX, dist + walkZ);
+    const [wlx, wlz] = around({ x: 0, z: 0 }, walkX * 0.45, walkZ * 0.35);
+    const [cx, cz] = around(bell, lerp(8, 1.5, portrait), lerp(22, 29, portrait)), [lx, lz] = around(bell, lerp(3.2, 0.4, portrait), 0);
+    const camY = Math.max(2.2, 7 + walkY + this.pitch * 26);
+    this.camera.position.set(lerp(wx, cx, u) + Math.sin(t * 71) * j * 0.6, lerp(camY, 3 + Math.max(0, this.pitch) * 8, u) + Math.sin(t * 83) * j * 0.6, lerp(wz, cz, u));
+    this.camera.lookAt(lerp(wlx, lx, u) + Math.sin(t * 59) * j * 0.5, lerp(this.lookY + walkY * 0.65 + this.pitch * 22, lerp(11.2, 13, portrait), u) + Math.sin(t * 67) * j * 0.6, lerp(wlz, lz, u));
     this.camera.updateMatrixWorld();
   }
 
@@ -488,8 +515,8 @@ export class Fireworks3DEngine {
     renderer.clear();
     renderer.render(this.scene, this.camera);
     const calm = this.config.calmMode;
-    this.post.finalMat.uniforms.uExposure.value = (calm ? 0.85 : 1.15) / (1 + this._energy() * 0.13);
-    this.post.finalMat.uniforms.uBloom.value = calm ? 0.08 : 0.15;
+    this.post.finalMat.uniforms.uExposure.value = (calm ? 0.90 : 1.12) / (1 + this._energy() * 0.11);
+    this.post.finalMat.uniforms.uBloom.value = calm ? 0.10 : 0.22;
     this.post.finish();
   }
 
