@@ -152,15 +152,15 @@ const RELIEF_FRAG = /* glsl */ `
     }
     vec3 photo = toScene(texture2D(uPhoto, vec2(clamp(uv.x, 0.002, 0.998), 1.0 - clamp(uv.y, 0.002, 0.998))).rgb);
     photo = mix(photo, vec3(0.004, 0.006, 0.011), smoothstep(0.985, 1.04, uv.y));
-    // Seamless dark starlit night sky above and beyond the photographed frame
+    // Seamless dark starlit night sky above and beyond the photographed frame (zero stretched border streaks)
     float past = max(-uv.x, uv.x - 1.0);
-    float open = max(smoothstep(0.14, -0.02, uv.y), smoothstep(-0.02, 0.04, past)) * (1.0 - solid);
+    float open = max(smoothstep(0.14, -0.01, uv.y), smoothstep(-0.04, 0.02, past)) * (1.0 - solid * smoothstep(0.03, -0.01, past));
     if (open > 0.0) {
       float x = clamp(uv.x, 0.06, 0.94);
       vec3 sky = vec3(0.0);
       for (int i = -2; i <= 2; i++) sky += textureLod(uPhoto, vec2(clamp(x + float(i) * 0.05, 0.03, 0.97), min(1.0 - uv.y, 0.955)), 6.0).rgb;
       vec3 zenith = toScene(sky / 5.0) * mix(1.0, 0.42, smoothstep(0.0, -1.1, uv.y));
-      zenith += vec3(0.55, 0.65, 0.85) * starfield(pd) * 0.14 * uGain;
+      zenith += vec3(0.55, 0.65, 0.85) * starfield(pd) * 0.16 * uGain;
       photo = mix(photo, zenith, open);
     }
     vec3 light = vec3(0.0), haze = vec3(0.0);
@@ -280,7 +280,10 @@ export class NightWorld {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     const texture = new THREE.Texture(await createImageBitmap(await res.blob()));
-    Object.assign(texture, { flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, needsUpdate: true });
+    Object.assign(texture, {
+      flipY: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter, anisotropy: this.maxAnisotropy, wrapS: THREE.RepeatWrapping, needsUpdate: true,
+    });
     return texture;
   }
 

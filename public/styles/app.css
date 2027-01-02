@@ -60,7 +60,9 @@
 }
 .nav-btn:hover, .nav-btn.is-held { background: var(--surface-2); }
 .nav-btn.is-held { color: var(--accent); }
+.nav-lookup { grid-column: 1; grid-row: 1; color: var(--text-secondary); }
 .nav-fwd { grid-column: 2; grid-row: 1; }
+.nav-lookdown { grid-column: 3; grid-row: 1; color: var(--text-secondary); }
 .nav-left { grid-column: 1; grid-row: 2; }
 .nav-reset { grid-column: 2; grid-row: 2; color: var(--text-secondary); }
 .nav-right { grid-column: 3; grid-row: 2; }

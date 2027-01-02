@@ -8,7 +8,7 @@ const DOWN = /* glsl */ `
   // Soft-knee HDR luminance threshold: only intense firework stars & highlights bloom, keeping architecture razor-sharp.
   vec3 firefly(vec3 c) {
     float l = max(c.r, max(c.g, c.b));
-    float th = 1.05, knee = 0.50;
+    float th = 1.15, knee = 0.45;
     float rq = clamp(l - th + knee, 0.0, 2.0 * knee);
     float gain = max((rq * rq) / (4.0 * knee + 1e-5), l - th) / max(l, 1e-4);
     return c * gain / (1.0 + l * 0.14);
@@ -76,7 +76,7 @@ export class HdrPipeline {
     this.finalMat = pass(FINAL, {
       tex: { value: this.scene.texture }, bloom: { value: this.down[0].texture },
       uTexel: { value: new THREE.Vector2(1 / 1000, 1 / 1000) },
-      uExposure: { value: 1 }, uBloom: { value: 0.22 }, uSeed: { value: 0 }, uSharp: { value: 0.36 },
+      uExposure: { value: 1 }, uBloom: { value: 0.20 }, uSeed: { value: 0 }, uSharp: { value: 0.46 },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalMat);
     this.quad.frustumCulled = false;

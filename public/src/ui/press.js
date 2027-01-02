@@ -1,13 +1,13 @@
 /**
- * Touch, mouse and keyboard → fireworks + free-roam 3D exploration.
- * - Tap/hold sky: launch firework (longer/harder = larger burst).
- * - Wheel or two-finger pinch or W/S/↑/↓: walk forward / backward in 3D space.
- * - A/D/←/→: strafe left / right; E/Q: rise / lower; R: reset view.
- * - Right/middle/Shift-drag or two-finger drag: look around.
- * - Vertical single-finger swipe on touch: reveal menu & walk pad.
+ * Touch, mouse and keyboard → ground firework placement, sky launches & first-person exploration.
+ * - Click ground terrace: place a 3D mortar/cake and light its fuse (sprint away & look up!).
+ * - Tap/hold sky: launch firework directly (longer/harder = larger burst).
+ * - W/A/S/D or Arrows (+ Shift sprint) or Wheel or two-finger pinch: walk/run in camera direction.
+ * - Right/middle-drag, left-drag on ground, or two-finger drag: look around & tilt up to the sky.
+ * - F: drop & light firework at feet; T: tilt up to look at sky; R: reset view.
  */
-const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, PULL = 34;
-const WALK_SPEED = 42, ELEV_SPEED = 18;
+const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, PULL = 34, DRAG_LOOK = 10;
+const WALK_SPEED = 36, ELEV_SPEED = 16, KEY_LOOK = 1.45;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 class ForceSensor {
@@ -44,7 +44,7 @@ export class PressController {
     this.sensor = new ForceSensor();
     this.active = new Map();
     this.keys = new Set();
-    this.padMove = { forward: 0, right: 0, up: 0 };
+    this.padMove = { forward: 0, right: 0, up: 0, pitch: 0 };
     this.pinchDist = 0;
     this.lastTick = performance.now();
 
@@ -55,10 +55,9 @@ export class PressController {
     surface.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (e.shiftKey) {
-        this._orbit(0, e.deltaY * 0.16);
+        this._orbit(0, -e.deltaY * 0.22);
       } else if (e.ctrlKey) {
-        // Trackpad pinch gesture on macOS Chrome/Safari
-        this.engine.move({ forward: -e.deltaY * 0.65 });
+        this.engine.move({ forward: -e.deltaY * 0.6 });
       } else {
         this.engine.move({ forward: -e.deltaY * 0.16, right: e.deltaX * 0.1 });
       }
@@ -73,7 +72,17 @@ export class PressController {
         this.onMove?.();
         return;
       }
-      if (["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+      if (k === "f" && !e.repeat) {
+        this.audio.unlock();
+        this.engine.dropFireworkAtFeet();
+        return;
+      }
+      if (k === "t" && !e.repeat) {
+        this.engine.lookAtSky();
+        this.onMove?.();
+        return;
+      }
+      if (["w", "a", "s", "d", "q", "e", "i", "j", "k", "l", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
         if (k.startsWith("arrow")) e.preventDefault();
         this.keys.add(k);
       }
@@ -89,22 +98,20 @@ export class PressController {
     requestAnimationFrame(tick);
   }
 
-  /** Set continuous movement vector from the on-screen glass walk pad. */
+  /** Set continuous movement or tilt from the on-screen glass walk pad. */
   setPad(dir) {
-    this.padMove = { forward: 0, right: 0, up: 0 };
+    this.padMove = { forward: 0, right: 0, up: 0, pitch: 0 };
     if (dir === "forward") this.padMove.forward = 1;
     else if (dir === "back") this.padMove.forward = -1;
     else if (dir === "left") this.padMove.right = -1;
     else if (dir === "right") this.padMove.right = 1;
-    else if (dir === "up") this.padMove.up = 1;
-    else if (dir === "down") this.padMove.up = -1;
+    else if (dir === "look-up") this.padMove.pitch = 1;
+    else if (dir === "look-down") this.padMove.pitch = -1;
   }
 
   _orbit(dx, dy) {
-    const { engine } = this, yaw = engine.targetYaw - dx * 0.004;
-    const limit = engine.besideBell ? 0.7 : (engine.world?.yawLimit ?? Infinity);
-    engine.targetYaw = Number.isFinite(limit) ? Math.max(-limit, Math.min(limit, yaw)) : yaw;
-    engine.targetPitch = Math.max(-0.18, Math.min(0.95, engine.targetPitch + dy * 0.004));
+    // Dragging mouse right turns view right (-yaw), dragging mouse down tilts head UP toward sky (+pitch)
+    this.engine.look({ dyaw: -dx * 0.0042, dpitch: dy * 0.0042 });
   }
 
   _touchOrbitPair() {
@@ -114,14 +121,14 @@ export class PressController {
   _down(e) {
     const entry = { pressure: e.pressure, type: e.pointerType, since: performance.now(), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
     this.active.set(e.pointerId, entry);
-    if (e.button === 2 || e.button === 1 || e.shiftKey) {
+    if (e.button === 2 || e.button === 1) {
       entry.mode = "orbit";
       return;
     }
     if (e.button !== 0) return void this.active.delete(e.pointerId);
     this.audio.unlock();
     const others = [...this.active.values()].filter((o) => o !== entry && o.type === "touch");
-    if (others.length) { // two fingers: pinch to walk forward/back, drag to look around
+    if (others.length) {
       for (const o of [...others, entry]) {
         if (o.shell) this._release(o);
         o.mode = "orbit";
@@ -132,8 +139,17 @@ export class PressController {
       return;
     }
     const { ndc } = this.engine.worldPoint(e.clientX, e.clientY);
-    if (this.engine.bell.hitTest(ndc, this.engine.camera)) entry.mode = "bell";
-    else this._fire(entry);
+    if (this.engine.bell.hitTest(ndc, this.engine.camera)) {
+      entry.mode = "bell";
+    } else {
+      const groundHit = this.engine.pickGround(e.clientX, e.clientY);
+      if (groundHit) {
+        entry.mode = "ground";
+        entry.groundHit = groundHit;
+      } else {
+        this._fire(entry);
+      }
+    }
     entry.canPull = e.pointerType === "touch" && entry.mode !== "orbit";
   }
 
@@ -164,6 +180,15 @@ export class PressController {
     }
     entry.x = e.clientX;
     entry.y = e.clientY;
+    if (entry.mode === "ground") {
+      // Dragging on the ground smoothly turns/tilts the first-person camera instead of placing a tube
+      if (Math.hypot(e.clientX - entry.x0, e.clientY - entry.y0) > DRAG_LOOK) {
+        entry.mode = "orbit";
+        entry.canPull = false;
+        this._orbit(dx, dy);
+      }
+      return;
+    }
     if (entry.mode === "orbit") {
       const pair = this._touchOrbitPair();
       if (pair.length >= 2) {
@@ -195,13 +220,19 @@ export class PressController {
   }
 
   _tick(dt) {
-    // Keyboard + on-screen glass walk pad smooth continuous 3D roaming
     const k = this.keys;
+    const sprint = k.has("shift");
     const fwd = (k.has("w") || k.has("arrowup") ? 1 : 0) - (k.has("s") || k.has("arrowdown") ? 1 : 0) + this.padMove.forward;
     const rgt = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0) + this.padMove.right;
     const up = (k.has("e") ? 1 : 0) - (k.has("q") ? 1 : 0) + this.padMove.up;
+    const dpitch = ((k.has("i") ? 1 : 0) - (k.has("k") ? 1 : 0) + this.padMove.pitch) * KEY_LOOK * dt;
+    const dyaw = ((k.has("j") ? 1 : 0) - (k.has("l") ? 1 : 0)) * KEY_LOOK * dt;
     if (fwd || rgt || up) {
-      this.engine.move({ forward: fwd * WALK_SPEED * dt, right: rgt * WALK_SPEED * 0.8 * dt, up: up * ELEV_SPEED * dt });
+      this.engine.move({ forward: fwd * WALK_SPEED * dt, right: rgt * WALK_SPEED * 0.82 * dt, up: up * ELEV_SPEED * dt, sprint });
+      this.onMove?.();
+    }
+    if (dpitch || dyaw) {
+      this.engine.look({ dyaw, dpitch });
       this.onMove?.();
     }
 
@@ -230,6 +261,9 @@ export class PressController {
     if (entry.mode === "orbit") this.pinchDist = 0;
     if (e.type === "pointercancel" && entry.mode !== "sky") return void this.onBellPull(0);
     if (entry.mode === "bell") this.onBellRelease(entry.power ?? 0.3);
-    else if (entry.mode === "sky" && !entry.shell.released) this._release(entry);
+    else if (entry.mode === "ground" && entry.groundHit) {
+      this.engine.placeGroundFirework(entry.groundHit);
+      navigator.vibrate?.(18);
+    } else if (entry.mode === "sky" && !entry.shell.released) this._release(entry);
   }
 }

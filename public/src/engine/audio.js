@@ -194,6 +194,14 @@ export class PyroAudioEngine {
     else if (kind === "report") this.burst({ pan, distance, near, power: 0.35 * gain });
   }
 
+  /** Soft visco fuse sizzle using real crackle recordings, attenuated by player distance. */
+  fuse({ pan = 0, distance = 25 } = {}) {
+    if (!this.ready) return;
+    const prox = Math.exp(-distance / 90);
+    if (prox < 0.08) return;
+    this._play(pick(CRACKLE), { at: 0, gain: 0.16 * prox, rate: 1.55 + Math.random() * 0.35, pan, freq: 6500, send: 0.08 });
+  }
+
   /** Great bell stroke with a compact ~6.5s tail. Fireworks duck while it speaks and return as it fades. */
   strikeBell(power = 0.5, level = 1) {
     const buffer = this.samples.bell;

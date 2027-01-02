@@ -150,6 +150,7 @@ async function bootstrap() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
   };
+  engine.onGroundNotice = (msg) => say(msg);
   const scenePicker = new ScenePicker({
     contract, engine,
     onSelect: (scene) => {
@@ -218,7 +219,9 @@ async function bootstrap() {
     visitBell(!engine.besideBell);
     showMenu(500);
   });
-  const defaultHint = touch ? "点夜空放烟花 · 双指捏合前进后退 · 上下滑动打开菜单" : "点夜空放烟花 · 滚轮或 WASD 前进后退 · 右键环视";
+  const defaultHint = touch
+    ? "点地面放烟花点引信 · 双指拖拽抬头/走动 · 点天空直接放"
+    : "点地面放烟花点引信 · WASD/Shift 跑开 · 右键或地面拖拽抬头看天 · 按 F 脚下点火";
   const tapSoundHint = "轻点屏幕开启声音并放烟花";
   say(defaultHint);
 
@@ -251,8 +254,10 @@ async function bootstrap() {
       btn.setPointerCapture?.(e.pointerId);
       btn.classList.add("is-held");
       press.setPad(dir);
-      // Immediate gentle nudge so single taps also step smoothly
-      engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
+      // Immediate gentle nudge so single taps step or tilt smoothly
+      if (dir === "look-up") engine.look({ dpitch: 0.22 });
+      else if (dir === "look-down") engine.look({ dpitch: -0.22 });
+      else engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
       showMenu(READING_MS);
     });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { stopPad(); showMenu(); });

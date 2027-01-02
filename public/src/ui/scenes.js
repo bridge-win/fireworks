@@ -41,10 +41,11 @@ export class ScenePicker {
       card.className = "scene-card";
       card.dataset.scene = scene.id;
       card.title = `${scene.city_zh} · ${scene.name_zh} — ${scene.desc_zh}`;
+      const modeTag = scene.mode === "pano360" ? "360°" : "2.5D";
       card.innerHTML = `
         <div class="scene-thumb"><img src="./${scene.thumb_url}" alt="${scene.name_zh}" width="320" height="200" loading="lazy" decoding="async" /></div>
         <div class="scene-meta">
-          <div class="scene-head"><b>${scene.name_zh}</b><span class="scene-city">${scene.city_zh}</span></div>
+          <div class="scene-head"><b>${scene.name_zh}</b><span class="scene-city">${scene.city_zh} · ${modeTag}</span></div>
           <p class="scene-blessing">${scene.blessing_zh}</p>
         </div>`;
       card.addEventListener("click", () => this.select(scene.id, { remember: true, announce: true }));
