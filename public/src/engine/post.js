@@ -1,14 +1,11 @@
-/** HDR pipeline: half-float scene → thresholded 6-level dual-filter bloom → CAS-sharpened filmic composite. */
 import * as THREE from "three";
-
 const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const DOWN = /* glsl */ `
   uniform sampler2D tex; uniform vec2 texel; uniform float first; varying vec2 vUv;
   vec3 s(float x, float y) { return min(texture2D(tex, vUv + vec2(x, y) * texel).rgb, vec3(40.0)); }
-  // Soft-knee HDR luminance threshold: only intense firework stars & highlights bloom, keeping architecture razor-sharp.
   vec3 firefly(vec3 c) {
     float l = max(c.r, max(c.g, c.b));
-    float th = 1.05, knee = 0.50;
+    float th = 1.15, knee = 0.45;
     float rq = clamp(l - th + knee, 0.0, 2.0 * knee);
     float gain = max((rq * rq) / (4.0 * knee + 1e-5), l - th) / max(l, 1e-4);
     return c * gain / (1.0 + l * 0.14);
@@ -43,7 +40,6 @@ const FINAL = /* glsl */ `
     vec3 avg = (n + s + e + w) * 0.25;
     vec3 mn = min(c, min(min(n, s), min(e, w)));
     vec3 mx = max(c, max(max(n, s), max(e, w)));
-    // Clamped contrast-adaptive sharpening: crisp architectural edges & sparks with zero halo ringing.
     return clamp(c + (c - avg) * uSharp, mn * 0.92, mx * 1.08);
   }
   void main() {
@@ -54,12 +50,10 @@ const FINAL = /* glsl */ `
     c = mix(c, vec3(peak), smoothstep(2.8, 14.0, peak) * 0.52);
     c = 1.0 - exp(-c);
     c = max(pow(c, vec3(1.0 / 2.2)) - 0.018, 0.0) * 1.018;
-    // Crisp dark-night clarity: gently deepen shadows while keeping highlights luminous.
     c = clamp(mix(c, c * c * (3.0 - 2.0 * c), 0.14), 0.0, 1.0) + (rnd(gl_FragCoord.xy) - 0.5) / 180.0;
     gl_FragColor = vec4(c, 1.0);
   }
 `;
-
 export class HdrPipeline {
   constructor(renderer, levels = 6) {
     this.renderer = renderer;
@@ -76,26 +70,23 @@ export class HdrPipeline {
     this.finalMat = pass(FINAL, {
       tex: { value: this.scene.texture }, bloom: { value: this.down[0].texture },
       uTexel: { value: new THREE.Vector2(1 / 1000, 1 / 1000) },
-      uExposure: { value: 1 }, uBloom: { value: 0.22 }, uSeed: { value: 0 }, uSharp: { value: 0.36 },
+      uExposure: { value: 1 }, uBloom: { value: 0.20 }, uSeed: { value: 0 }, uSharp: { value: 0.46 },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalMat);
     this.quad.frustumCulled = false;
     this.quadScene = new THREE.Scene().add(this.quad);
     this.camera = new THREE.Camera();
   }
-
   setSize(w, h) {
     this.scene.setSize(w, h);
     this.finalMat.uniforms.uTexel.value.set(1 / Math.max(1, w), 1 / Math.max(1, h));
     this.down.forEach((rt, i) => rt.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
   }
-
   _draw(material, target) {
     this.quad.material = material;
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.quadScene, this.camera);
   }
-
   finish() {
     const autoClear = this.renderer.autoClear;
     this.renderer.autoClear = false;

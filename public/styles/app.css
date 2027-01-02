@@ -1,10 +1,7 @@
-/* ===== Shell ===== */
 .app-shell { position: relative; min-height: 100dvh; background: var(--surface-0); }
 .tab-panel { display: none; width: 100%; min-height: 100dvh; }
 .tab-panel.is-active { display: block; }
 [hidden] { display: none !important; }
-
-/* ===== Menus: out of sight until an edge is touched ===== */
 .tab-nav, .dock {
   position: fixed;
   left: 50%;
@@ -60,7 +57,9 @@
 }
 .nav-btn:hover, .nav-btn.is-held { background: var(--surface-2); }
 .nav-btn.is-held { color: var(--accent); }
+.nav-lookup { grid-column: 1; grid-row: 1; color: var(--text-secondary); }
 .nav-fwd { grid-column: 2; grid-row: 1; }
+.nav-lookdown { grid-column: 3; grid-row: 1; color: var(--text-secondary); }
 .nav-left { grid-column: 1; grid-row: 2; }
 .nav-reset { grid-column: 2; grid-row: 2; color: var(--text-secondary); }
 .nav-right { grid-column: 3; grid-row: 2; }
@@ -82,11 +81,8 @@
 .dock button { color: var(--text-primary); }
 .tab-btn:hover, .dock button:hover, .dock button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); }
 .tab-btn[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-
 .round-btn { appearance: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-primary); cursor: pointer; }
 .round-btn:hover { background: var(--surface-2); }
-
-/* ===== Buttons, chips, inputs ===== */
 .btn-primary, .btn-secondary {
   appearance: none;
   border: 0;
@@ -102,7 +98,6 @@
 }
 .btn-primary:hover { background: var(--accent-hover); }
 .btn-secondary { background: var(--surface-2); color: var(--text-primary); }
-
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   appearance: none;
@@ -123,7 +118,6 @@
 }
 .chip:hover { background: var(--surface-2); color: var(--text-primary); }
 .chip[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); border-color: var(--text-secondary); }
-
 .text-input {
   flex: 1;
   min-width: 0;
@@ -133,16 +127,13 @@
   border-radius: var(--radius-pill);
   background: var(--surface-1);
   color: var(--text-primary);
-  font: 400 16px var(--font-sans); /* 16px stops iOS from zooming the page on focus */
+  font: 400 16px var(--font-sans);
 }
 .text-input::placeholder { color: var(--text-muted); }
-
-/* ===== Stage ===== */
 .stage-panel { position: relative; height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none; }
 #fireworks-canvas-wrap { position: absolute; inset: 0; cursor: crosshair; touch-action: none; background: var(--surface-0); }
 #fireworks-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
 .stage-error { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: min(420px, 90vw); }
-
 .bell-label, .stage-hint {
   position: fixed;
   z-index: 25;
@@ -157,8 +148,6 @@
 .bell-label b { font-size: 20px; font-weight: 600; letter-spacing: 0.12em; text-indent: 0.12em; }
 .bell-label span { font-size: 13px; color: var(--text-secondary); }
 .stage-hint { left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); translate: -50% 0; font-size: 14px; white-space: nowrap; }
-
-/* ===== Optional Blessing Game HUD ===== */
 .game-hud {
   position: fixed;
   top: calc(16px + env(safe-area-inset-top));
@@ -189,8 +178,6 @@
 .game-zone-bar.is-ready .game-zone-fill, .game-zone-bar.is-active .game-zone-fill { background: linear-gradient(90deg, #F5A623, #FFD166); }
 .game-zone-bar.is-ready .game-zone-label, .game-zone-bar.is-active .game-zone-label { color: var(--accent-ink); text-shadow: none; }
 .is-idle:not(.is-zone) .game-hud { opacity: 0.45; }
-
-/* Wish card sits above the middle so a phone keyboard never covers it. */
 .wish-card {
   position: fixed;
   left: 50%;
@@ -208,8 +195,6 @@
 }
 .wish-row { display: flex; gap: 8px; }
 .wish-card .chip-row { justify-content: center; }
-
-/* ===== Scene picker ===== */
 .scene-drawer {
   position: fixed;
   bottom: calc(76px + env(safe-area-inset-bottom));
@@ -259,8 +244,6 @@
 .scene-empty { margin: 16px 0; text-align: center; font-size: 13px; color: var(--text-muted); }
 .scene-credit { margin: 2px 0 0; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
 .scene-credit a { color: var(--text-secondary); }
-
-/* ===== Effect picker ===== */
 .studio-drawer {
   position: fixed;
   bottom: calc(76px + env(safe-area-inset-bottom));
@@ -312,10 +295,7 @@ summary.section-label { margin: 0; padding: 6px 0; cursor: pointer; }
 .slider-val { color: var(--text-primary); }
 input[type="range"] { width: 100%; height: 20px; margin: 0; accent-color: var(--text-secondary); cursor: pointer; }
 input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--text-secondary); cursor: pointer; }
-
 .is-idle #fireworks-canvas-wrap { cursor: none; }
-
-/* ===== Gallery: pictures first ===== */
 .gallery-panel { max-width: 1320px; margin: 0 auto; padding: calc(108px + env(safe-area-inset-top)) 24px 64px; }
 .gallery-hero { margin-bottom: 28px; }
 .gallery-title { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
@@ -334,8 +314,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .state-title { margin: 0; font-size: 16px; font-weight: 600; }
 .state-desc { margin: 0; font-size: 14px; color: var(--text-secondary); }
 .skeleton-card { height: 300px; border-radius: var(--radius-lg); background: var(--surface-1); }
-
-/* ===== Floating Glass Video Lightbox Modal ===== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -367,8 +345,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .modal-footer { padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .modal-desc { margin: 0; font-size: 13px; color: var(--text-secondary); flex: 1; min-width: 240px; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* ===== Phones ===== */
 @media (max-width: 600px) {
   .dock button { min-width: 0; padding: 0 16px; height: 44px; }
   .nav-pad { right: calc(12px + env(safe-area-inset-right)); bottom: calc(82px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
@@ -380,6 +356,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .gallery-grid { grid-template-columns: 1fr; }
   .modal-backdrop { padding: 10px; }
 }
-@media (max-height: 480px) { /* phones held sideways */
+@media (max-height: 480px) {
   .wish-card { top: 12%; }
 }

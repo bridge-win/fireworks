@@ -1,7 +1,5 @@
-/** Exact 3D prayer scene picker: filter by China / Global, search by name/city/blessing, and pick any scene directly. */
 const STORE = "scene";
 const $ = (id) => document.getElementById(id);
-
 export class ScenePicker {
   constructor({ contract, engine, onSelect, onNotice }) {
     Object.assign(this, { contract, engine, onSelect, onNotice });
@@ -10,7 +8,6 @@ export class ScenePicker {
     this.scope = "all";
     this.current = null;
   }
-
   mount() {
     const china = this.contract.scenes.filter((s) => s.scope === "china").length;
     const global = this.contract.scenes.filter((s) => s.scope === "global").length;
@@ -33,7 +30,6 @@ export class ScenePicker {
       filterBox.append(btn);
       this.pills.set(id, btn);
     }
-
     const grid = $("scene-grid");
     for (const scene of this.scenes.values()) {
       const card = document.createElement("button");
@@ -41,17 +37,17 @@ export class ScenePicker {
       card.className = "scene-card";
       card.dataset.scene = scene.id;
       card.title = `${scene.city_zh} · ${scene.name_zh} — ${scene.desc_zh}`;
+      const modeTag = scene.mode === "pano360" ? "360°" : "2.5D";
       card.innerHTML = `
         <div class="scene-thumb"><img src="./${scene.thumb_url}" alt="${scene.name_zh}" width="320" height="200" loading="lazy" decoding="async" /></div>
         <div class="scene-meta">
-          <div class="scene-head"><b>${scene.name_zh}</b><span class="scene-city">${scene.city_zh}</span></div>
+          <div class="scene-head"><b>${scene.name_zh}</b><span class="scene-city">${scene.city_zh} · ${modeTag}</span></div>
           <p class="scene-blessing">${scene.blessing_zh}</p>
         </div>`;
       card.addEventListener("click", () => this.select(scene.id, { remember: true, announce: true }));
       grid.append(card);
       this.cards.set(scene.id, card);
     }
-
     this.search = $("scene-search");
     this.search.addEventListener("input", () => this._filter());
     this.empty = $("scene-empty");
@@ -59,25 +55,19 @@ export class ScenePicker {
     this.creditBox = $("scene-credit");
     this._filter();
   }
-
-  /** Pick scene from URL ?scene=..., else localStorage, else first scene. */
   initialId() {
     const ids = [new URLSearchParams(location.search).get("scene")];
     try { ids.push(localStorage.getItem(STORE)); } catch { /* storage blocked */ }
     return ids.find((id) => this.scenes.has(id)) || this.contract.scenes[0].id;
   }
-
-  /** Cycle to the next real-world scene (hotkey N). */
   next() {
     const ids = [...this.scenes.keys()];
     const idx = ids.indexOf(this.current);
     this.select(ids[(idx + 1) % ids.length], { remember: true, announce: true });
   }
-
   failed(scene) {
     this.onNotice?.(`${scene.name_zh}加载失败，请重试`);
   }
-
   async select(id, { remember = false, announce = false } = {}) {
     const scene = this.scenes.get(id);
     if (!scene) return;
@@ -101,7 +91,6 @@ export class ScenePicker {
     }
     if (announce) this.onSelect?.(scene);
   }
-
   _mark(id, loading) {
     for (const [key, card] of this.cards) {
       const on = key === id;
@@ -110,7 +99,6 @@ export class ScenePicker {
       card.setAttribute("aria-pressed", String(on));
     }
   }
-
   _filter() {
     const q = this.search.value.trim().toLowerCase();
     let shown = 0;

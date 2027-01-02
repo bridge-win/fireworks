@@ -5,9 +5,16 @@
   "description": "fireworks.xvis.cc — 3D Pyrotechnic Stage & Global Real Fireworks Gallery",
   "scripts": {
     "check": "bash scripts/check_invariants.sh",
-    "dev": "npx wrangler dev",
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js",
+    "dev:wrangler": "npx wrangler dev",
     "dev:py": "python3 -m http.server 8787 --directory public",
     "deploy": "bash scripts/deploy_cf.sh",
     "deploy:preview": "bash scripts/deploy_cf.sh --preview"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }

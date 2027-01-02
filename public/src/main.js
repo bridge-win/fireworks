@@ -1,4 +1,3 @@
-/** App bootstrap — fireworks.xvis.cc */
 import { PyroAudioEngine } from "./engine/audio.js";
 import { Fireworks3DEngine } from "./engine/fireworks3d.js";
 import { PyroGame } from "./engine/game.js";
@@ -7,10 +6,8 @@ import { RealGallery } from "./ui/gallery.js";
 import { PressController } from "./ui/press.js";
 import { ScenePicker } from "./ui/scenes.js";
 import { PyroStudio } from "./ui/studio.js";
-
 const MENU_MS = 2600, READING_MS = 9000;
 const $ = (id) => document.getElementById(id);
-
 function showFatal(title, detail) {
   $("fireworks-canvas-wrap").innerHTML = `
     <div class="state-box stage-error">
@@ -19,8 +16,6 @@ function showFatal(title, detail) {
       <button type="button" class="btn-secondary" onclick="location.reload()">重新加载</button>
     </div>`;
 }
-
-/** Fire the greeting at the stroke of New Year and Spring Festival. */
 function awaitNewYear(contract, onArrive) {
   const pending = [
     { at: new Date(2027, 0, 1).getTime(), rows: ["2027", "新年快乐"] },
@@ -30,7 +25,6 @@ function awaitNewYear(contract, onArrive) {
     if (pending.length && Date.now() >= pending[0].at) onArrive(pending.shift().rows);
   }, 1000);
 }
-
 async function bootstrap() {
   let contract;
   try {
@@ -42,7 +36,6 @@ async function bootstrap() {
     showFatal("数据加载失败", "请检查网络后重试。");
     return;
   }
-
   const { body } = document, touch = matchMedia("(pointer: coarse)").matches;
   const audio = new PyroAudioEngine();
   let scenePicker;
@@ -62,8 +55,6 @@ async function bootstrap() {
     showFatal("当前浏览器无法启用 3D 夜空", "请开启硬件加速或更换新版浏览器；「实景」仍可浏览。");
   }
   const live = Boolean(engine.world);
-
-  // ---- tabs & gallery (usable even without WebGL) ----
   const panels = { stage: $("panel-stage"), gallery: $("panel-gallery") }, tabs = [...document.querySelectorAll(".tab-btn")];
   const onStage = () => body.dataset.tab === "stage";
   const switchTab = (name) => {
@@ -74,8 +65,6 @@ async function bootstrap() {
     scrollTo({ top: 0, behavior: "instant" });
     showMenu(name === "stage" ? 0 : MENU_MS);
   };
-
-  // ---- menus: hidden until the pointer reaches an edge or a finger swipes vertically ----
   const drawer = $("studio-drawer"), studioBtn = $("btn-studio");
   const sceneDrawer = $("scene-drawer"), sceneBtn = $("btn-scene"), sceneSearch = $("scene-search");
   const wishForm = $("wish-form"), wishInput = $("wish-input");
@@ -134,7 +123,6 @@ async function bootstrap() {
   setSceneDrawer(false);
   for (const btn of tabs) btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   switchTab("stage");
-
   let studio;
   const gallery = new RealGallery({
     items: contract.gallery,
@@ -147,11 +135,8 @@ async function bootstrap() {
   });
   gallery.mount();
   if (!live) return;
-
   studio = new PyroStudio({ contract, engine, audio });
   studio.mount();
-
-  // ---- 3D prayer scenes (exact picker) ----
   const hint = $("stage-hint");
   let hintTimer;
   const say = (text) => {
@@ -160,6 +145,7 @@ async function bootstrap() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
   };
+  engine.onGroundNotice = (msg) => say(msg);
   scenePicker = new ScenePicker({
     contract, engine,
     onSelect: (scene) => {
@@ -178,8 +164,6 @@ async function bootstrap() {
     showMenu();
   });
   $("btn-close-scenes").addEventListener("click", () => setSceneDrawer(false));
-
-  // ---- wishes ----
   const sendWish = (text) => {
     setWish(false);
     showMenu(0);
@@ -213,8 +197,6 @@ async function bootstrap() {
     showMenu();
   });
   $("btn-close-studio").addEventListener("click", () => setDrawer(false));
-
-  // ---- optional blessing chain game + Yongle Bell ----
   let keeper;
   const game = new PyroGame({
     engine, audio,
@@ -227,7 +209,6 @@ async function bootstrap() {
     game.setEnabled(e.target.checked);
     if (e.target.checked) say("祈福连爆已开启 · 点划星弹蓄力撞大钟");
   });
-
   keeper = new BellKeeper({
     engine, audio, blessings: contract.blessing_messages,
     onStrike: (power) => game.onBellStrike(power),
@@ -245,10 +226,11 @@ async function bootstrap() {
     visitBell(!engine.besideBell);
     showMenu(500);
   });
-  const defaultHint = touch ? "点夜空放烟花 · 双指捏合前进后退 · 上下滑动打开菜单" : "点夜空放烟花 · 滚轮或 WASD 前进后退 · 右键环视";
+  const defaultHint = touch
+    ? "点地面放烟花点引信 · 双指拖拽抬头/走动 · 点天空直接放"
+    : "点地面放烟花点引信 · WASD/Shift 跑开 · 右键或地面拖拽抬头看天 · 按 F 脚下点火";
   const tapSoundHint = "轻点屏幕开启声音并放烟花";
   say(defaultHint);
-
   audio.onStateChange = (ready) => {
     if (ready && hint.textContent === tapSoundHint) hint.classList.remove("is-visible");
   };
@@ -256,14 +238,12 @@ async function bootstrap() {
   setTimeout(() => {
     if (audio.enabled && !audio.ready && onStage() && !panelOpen()) say(tapSoundHint);
   }, 250);
-
   const press = new PressController({
     surface: engine.container, engine, audio, game,
     onBellPull: (power) => engine.bell.draw(power),
     onBellRelease: (power) => keeper.strikeByHand(power),
     onEdgeSwipe: () => showMenu(),
   });
-  // Floating glass Walk Pad: tap or hold to walk forward/back/left/right, center resets view
   const navPad = $("nav-pad");
   const stopPad = () => {
     press.setPad(null);
@@ -276,7 +256,9 @@ async function bootstrap() {
       btn.setPointerCapture?.(e.pointerId);
       btn.classList.add("is-held");
       press.setPad(dir);
-      engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
+      if (dir === "look-up") engine.look({ dpitch: 0.22 });
+      else if (dir === "look-down") engine.look({ dpitch: -0.22 });
+      else engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
       showMenu(READING_MS);
     });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { stopPad(); showMenu(); });
@@ -301,8 +283,6 @@ async function bootstrap() {
   document.addEventListener("visibilitychange", resumeAudio);
   addEventListener("pageshow", resumeAudio);
   document.addEventListener("WeixinJSBridgeReady", () => { if (audio.enabled) audio.unlock(); }, { once: true });
-
-  // ---- preferences ----
   const sound = $("toggle-sound"), calm = $("toggle-calm");
   sound.addEventListener("change", () => audio.setEnabled(sound.checked));
   const applyCalm = () => {
@@ -312,9 +292,7 @@ async function bootstrap() {
   calm.checked = matchMedia("(prefers-reduced-motion: reduce)").matches;
   calm.addEventListener("change", applyCalm);
   applyCalm();
-
   awaitNewYear(contract, (rows) => engine.grandSalvo(rows));
-
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (gallery.isModalOpen()) gallery.closeModal();
@@ -334,5 +312,4 @@ async function bootstrap() {
     else if (e.key.toLowerCase() === "n" && onStage()) scenePicker.next();
   });
 }
-
 bootstrap();

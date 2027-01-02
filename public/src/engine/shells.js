@@ -1,17 +1,9 @@
-/**
- * World pyrotechnic shell designs. Each design emits star descriptors once; because flight is
- * closed-form, multi-break shells simply schedule child stars at the parent's future position.
- * Distances are world units (1 unit ≈ 3 m); a star's travel ≈ speed / drag.
- */
 import { FX } from "./pyro.js";
-
 const TAU = Math.PI * 2;
 const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 const jitter = (a) => (Math.random() - 0.5) * 2 * a;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-
 const cache = new Map();
-/** sRGB hex → linear HDR triple, saturation-boosted the way burning metal salts look. */
 export function hdr(hex, gain = 1) {
   const key = hex + gain;
   if (!cache.has(key)) {
@@ -23,16 +15,11 @@ export function hdr(hex, gain = 1) {
   }
   return cache.get(key);
 }
-
 const GOLD = "#FFB84D", SILVER = "#E6F0FF", AMBER = "#FF8A1F", WARM = "#FFE2A8";
-
-/** Position of a star t seconds after its birth (mirrors the shader). */
 export function flight(s, t) {
   const e = (1 - Math.exp(-s.k * t)) / s.k, vy = -s.g / s.k;
   return { x: s.x + s.vx * e, y: s.y + vy * t + (s.vy - vy) * e, z: s.z + s.vz * e };
 }
-
-/** Evenly packed directions, loosened by `noise`; a few stars always fail to light. */
 function sphere(n, fn, noise = 0.13) {
   const spin = Math.random() * TAU;
   for (let i = 0; i < n; i++) {
@@ -42,7 +29,6 @@ function sphere(n, fn, noise = 0.13) {
     fn(x / l, y / l, z / l, i);
   }
 }
-
 function ring(n, tiltX, tiltZ, fn) {
   const cx = Math.cos(tiltX), sx = Math.sin(tiltX), cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
   for (let i = 0; i < n; i++) {
@@ -50,8 +36,6 @@ function ring(n, tiltX, tiltZ, fn) {
     fn(x * cz - y1 * sz, x * sz + y1 * cz, z1, i);
   }
 }
-
-/** b: {emit, x, y, z, t, R, n(count), pal[hex], trail, grav, crackle, boom(sound cue), facing} */
 const DESIGNS = {
   chrysanthemum(b) {
     const [outer, inner = outer, tip = inner] = b.pal;
@@ -406,14 +390,8 @@ const DESIGNS = {
     for (let i = 0; i < 4; i++) b.cue("crackle", i, 0.7);
   },
 };
-
 export const DESIGN_IDS = Object.keys(DESIGNS);
-/** Ground-fired effects start at the water, so they skip the rising shell. */
 export const GROUND = new Set(["comet_fan", "niagara", "mine", "gatling", "iron_flower", "sky_ladder"]);
-
-/**
- * Build one burst. `sink` = {star, smoke, flash, cue}. Returns the number of stars emitted.
- */
 export function detonate(id, sink, o) {
   let count = 0;
   const cos = Math.cos(o.facing), sin = Math.sin(o.facing);
@@ -421,7 +399,6 @@ export function detonate(id, sink, o) {
     ...o,
     n: (v) => Math.max(4, Math.round(v * o.density)),
     at: (dx, dy, dz) => ({ x: o.x + dx * cos + dz * sin, y: o.y + dy, z: o.z + dz * cos - dx * sin }),
-    /** Star thrown from the shell centre so it would coast `reach` units before stalling. */
     star: (dx, dy, dz, reach, k, p) => b.starAt(o, o.t + (p.t || 0), dx, dy, dz, reach, k, p),
     starAt(c, t, dx, dy, dz, reach, k, p) {
       const v = reach * k, s = {
@@ -441,9 +418,7 @@ export function detonate(id, sink, o) {
   (DESIGNS[id] || DESIGNS.chrysanthemum)(b);
   return count;
 }
-
 let glyphCanvas;
-/** Rasterise text into evenly spaced points, normalised to unit height. */
 export function glyphPoints(text, budget) {
   glyphCanvas ||= document.createElement("canvas");
   const size = 120, ctx = glyphCanvas.getContext("2d", { willReadFrequently: true });
@@ -467,8 +442,6 @@ export function glyphPoints(text, budget) {
   }
   return { points, aspect: w / size };
 }
-
-/** Fire text into the sky: stars fly from the burst point and lock into the glyph shapes. */
 export function detonateText(text, sink, { x, y, z, t, height, facing, colors, budget, hold = 4.6 }) {
   const { points } = glyphPoints(text, budget);
   const cos = Math.cos(facing), sin = Math.sin(facing), k = 3.1;

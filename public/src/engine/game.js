@@ -1,11 +1,4 @@
-/**
- * Interactive blessing game layer ("祈福连爆 · 永乐钟鸣"):
- * Glowing 3D blessing orbs rise over the real-world skyline. Tap, swipe, or fire shells
- * near them to trigger domino Flash Chains with pentatonic chimes, charge the Yongle Bell
- * gauge to 100%, and strike the bell for an 8-second slow-motion Zone finale.
- */
 import * as THREE from "three";
-
 const MAX_ORBS = 18;
 const STORE_BEST = "fireworks_best_score";
 const TYPES = [
@@ -21,7 +14,6 @@ const FORTUNES = [
   "上上签 · 万事顺遂", "大吉 · 喜乐安康", "鸿运 · 财源广进",
   "祥瑞 · 阖家团圆", "吉签 · 步步高升", "顺遂 · 岁岁平安",
 ];
-
 export class PyroGame {
   constructor({ engine, audio, onToast, onBellZone }) {
     Object.assign(this, { engine, audio, onToast, onBellZone });
@@ -36,23 +28,19 @@ export class PyroGame {
     this.spawnTimer = 1.1;
     this.rankIdx = 0;
     this._pulse = 0;
-
     this._initMesh();
     this._bindHud();
     this._renderHud();
   }
-
   _loadBest() {
     try { return Number(localStorage.getItem(STORE_BEST)) || 0; } catch { return 0; }
   }
-
   _saveBest() {
     if (this.score > this.best) {
       this.best = this.score;
       try { localStorage.setItem(STORE_BEST, String(this.best)); } catch { /* ignore */ }
     }
   }
-
   _initMesh() {
     this.pos = new Float32Array(MAX_ORBS * 3);
     this.col = new Float32Array(MAX_ORBS * 3);
@@ -103,7 +91,6 @@ export class PyroGame {
     this.points.renderOrder = 12;
     this.engine.mirrored.add(this.points);
   }
-
   _bindHud() {
     const $ = (id) => document.getElementById(id);
     this.hud = $("game-hud");
@@ -117,7 +104,6 @@ export class PyroGame {
       if (this.energy >= 100 && this.zoneTime <= 0) this.onBellZone?.();
     });
   }
-
   setEnabled(flag) {
     this.enabled = Boolean(flag);
     this.points.visible = this.enabled;
@@ -127,7 +113,6 @@ export class PyroGame {
       if (this.zoneTime > 0) this._endZone(false);
     }
   }
-
   _spawn() {
     if (this.orbs.length >= (this.zoneTime > 0 ? 15 : 9)) return;
     const { halfW, top } = this.engine;
@@ -146,8 +131,6 @@ export class PyroGame {
       dead: false,
     });
   }
-
-  /** Direct tap or swipe-through hit check in world space. Returns true if an orb was ignited. */
   tryHit(p, radius = 12) {
     if (!this.enabled || !this.orbs.length) return false;
     let best = null, bestD = radius;
@@ -160,8 +143,6 @@ export class PyroGame {
     this._detonateOrb(best, 0, false);
     return true;
   }
-
-  /** Any manual firework burst can Flash-Chain nearby rising orbs. */
   onBurst(p, power, near) {
     if (!this.enabled || !near) return;
     const r = 13 + power * 15;
@@ -172,15 +153,12 @@ export class PyroGame {
       }
     }
   }
-
-  /** Striking the Yongle Great Bell triggers Zone (at 100%) or Resonant Sky Clear (< 100%). */
   onBellStrike(power) {
     if (!this.enabled) return;
     if (this.energy >= 100 && this.zoneTime <= 0) {
       this._startZone();
       return;
     }
-    // Resonant wave: detonate all live orbs in the sky with +50% blessing bonus
     const live = this.orbs.filter((o) => !o.dead);
     if (live.length) {
       live.forEach((o, i) => setTimeout(() => this._detonateOrb(o, i, true), i * 65));
@@ -189,7 +167,6 @@ export class PyroGame {
     this.energy = Math.min(100, this.energy + Math.round(12 + power * 10));
     this._renderHud();
   }
-
   _detonateOrb(orb, depth, fromBell) {
     if (orb.dead) return;
     orb.dead = true;
@@ -201,11 +178,9 @@ export class PyroGame {
     const pts = Math.round(orb.type.pts * mult * zoneBonus * bellBonus);
     this.score += pts;
     this._saveBest();
-
     if (this.zoneTime <= 0) {
       this.energy = Math.min(100, this.energy + orb.type.charge + Math.min(6, depth * 2));
     }
-
     const pan = Math.max(-0.8, Math.min(0.8, orb.x / Math.max(1, this.engine.halfW)));
     this.audio.chime(Math.min(9, (this.combo - 1) % 10), pan, Math.min(1, 0.4 + depth * 0.12));
     this.engine.burstAt(
@@ -214,8 +189,6 @@ export class PyroGame {
       Math.min(0.78, 0.36 + depth * 0.08 + (this.zoneTime > 0 ? 0.15 : 0)),
       { near: true, palette: [orb.type.color, "#FFE5A8", "#FFFFFF"], echo: false }
     );
-
-    // Flash Chain: ignite nearby orbs in a staggered domino wave
     if (depth < 5) {
       const chainR = 19 + (this.zoneTime > 0 ? 6 : 0);
       for (const other of this.orbs) {
@@ -224,11 +197,9 @@ export class PyroGame {
         }
       }
     }
-
     this._checkRank();
     this._renderHud();
   }
-
   _checkRank() {
     let idx = 0;
     for (let i = 0; i < RANKS.length; i++) if (this.score >= RANKS[i][0]) idx = i;
@@ -238,7 +209,6 @@ export class PyroGame {
       this.engine.writeSky([RANKS[idx][1]]);
     }
   }
-
   _startZone() {
     this.zoneTime = 8.0;
     this.energy = 100;
@@ -249,7 +219,6 @@ export class PyroGame {
     for (let i = 0; i < 6; i++) this._spawn();
     this._renderHud();
   }
-
   _endZone(celebrate = true) {
     this.zoneTime = 0;
     this.energy = 0;
@@ -262,12 +231,10 @@ export class PyroGame {
     }
     this._renderHud();
   }
-
   update(dt, real) {
     if (!this.enabled) return;
     this._pulse += real;
     this.uniforms.uTime.value = this._pulse;
-
     if (this.comboTimer > 0) {
       this.comboTimer -= real;
       if (this.comboTimer <= 0) {
@@ -275,21 +242,17 @@ export class PyroGame {
         this._renderHud();
       }
     }
-
     if (this.zoneTime > 0) {
       this.zoneTime -= real;
       this.energy = Math.max(0, (this.zoneTime / 8.0) * 100);
       if (this.zoneTime <= 0) this._endZone(true);
       else this._renderHud();
     }
-
     this.spawnTimer -= real;
     if (this.spawnTimer <= 0) {
       this._spawn();
       this.spawnTimer = this.zoneTime > 0 ? 0.45 : 1.35 + Math.random() * 0.7;
     }
-
-    // Advance orbs
     for (const o of this.orbs) {
       if (o.dead) continue;
       o.x += o.vx * dt + Math.sin(this._pulse * 1.4 + o.phase) * 1.1 * dt;
@@ -297,8 +260,6 @@ export class PyroGame {
       if (o.y > o.maxY) o.dead = true;
     }
     this.orbs = this.orbs.filter((o) => !o.dead);
-
-    // Sync GPU buffers
     for (let i = 0; i < MAX_ORBS; i++) {
       const o = this.orbs[i];
       if (o) {
@@ -321,7 +282,6 @@ export class PyroGame {
     geo.attributes.aSize.needsUpdate = true;
     geo.attributes.aPhase.needsUpdate = true;
   }
-
   _renderHud() {
     if (!this.hud) return;
     const mult = Math.min(8, 1 + Math.floor(this.combo / 3));

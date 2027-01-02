@@ -1,14 +1,7 @@
-/**
- * Stateless GPU pyrotechnics — every star is one instance whose flight (linear drag + gravity + wind)
- * is solved in closed form in the vertex shader. The CPU only writes a star once, at launch.
- * Three passes share that solution: glowing heads, continuous streak ribbons, and shed embers.
- */
 import * as THREE from "three";
-
 const STRIDE = 24;
 export const FLASHES = 6;
 export const FX = { NONE: 0, STROBE: 1, GLITTER: 2, CRACKLE: 3, GHOST: 4, HALO: 5 };
-
 const PATH = /* glsl */ `
   attribute vec4 a0; // origin.xyz, birth
   attribute vec4 a1; // velocity.xyz, life
@@ -33,7 +26,6 @@ const PATH = /* glsl */ `
   }
   vec3 velAt(float t) { vec3 vt = drift(); return vt + (a1.xyz - vt) * exp(-a2.x * t); }
 `;
-
 const HEAD_VERT = /* glsl */ `
   ${PATH}
   uniform float uPx;
@@ -44,7 +36,6 @@ const HEAD_VERT = /* glsl */ `
     if (age < 0.0 || f >= 1.0) return;
     float fx = floor(a4.w + 0.001);
     vec3 col = mix(a3.rgb, a4.rgb, smoothstep(a3.w - 0.05, a3.w + 0.05, f));
-    // No two real stars burn alike: brightness, size, flutter and burn-out all vary per star.
     float gold = fract(a4.w) * 2.0, v1 = hash(a2.w * 17.3), v2 = hash(a2.w * 41.9);
     float I = (1.0 + 2.2 * exp(-age * 7.0)) * smoothstep(1.0, 0.62 + 0.3 * v1, f);
     float size = a2.z;
@@ -81,7 +72,6 @@ const HEAD_FRAG = /* glsl */ `
     gl_FragColor = vec4(mix(star, vCol * glow, vHalo), 1.0);
   }
 `;
-
 const RIBBON_VERT = /* glsl */ `
   ${PATH}
   uniform vec2 uRes; uniform float uPx;
@@ -121,7 +111,6 @@ const RIBBON_FRAG = /* glsl */ `
     gl_FragColor = vec4(vCol * exp(-vX * vX * 3.2) * (1.0 - vX * vX) * mix(1.0, 0.15 + 1.9 * n * n, vGrain), 1.0);
   }
 `;
-
 const EMBER_VERT = /* glsl */ `
   ${PATH}
   uniform float uPx;
@@ -157,7 +146,6 @@ const EMBER_FRAG = /* glsl */ `
     gl_FragColor = vec4(vCol * exp(-d * 4.0) * 1.35, 1.0);
   }
 `;
-
 const SMOKE_VERT = /* glsl */ `
   attribute vec4 a0; // origin.xyz, birth
   attribute vec4 a1; // drift.xyz, life
@@ -192,8 +180,6 @@ const SMOKE_FRAG = /* glsl */ `
     gl_FragColor = vec4(vCol.rgb, a);
   }
 `;
-
-/** Ring buffer of instanced vec4 attributes; uploads only the slots written since last frame. */
 class InstancePool {
   constructor(capacity, vec4s) {
     this.capacity = capacity;
@@ -206,7 +192,6 @@ class InstancePool {
     this.cursor = 0;
     this.pending = 0;
   }
-
   attach(geometry) {
     for (let i = 0; i < this.vec4s; i++) {
       geometry.setAttribute(`a${i}`, new THREE.InterleavedBufferAttribute(this.buffer, 4, i * 4));
@@ -214,15 +199,12 @@ class InstancePool {
     geometry.instanceCount = this.capacity;
     return geometry;
   }
-
-  /** Returns the write offset of the next slot. */
   next() {
     const offset = this.cursor * this.stride;
     this.cursor = (this.cursor + 1) % this.capacity;
     this.pending = Math.min(this.capacity, this.pending + 1);
     return offset;
   }
-
   flush() {
     if (!this.pending) return;
     const start = this.cursor - this.pending;
@@ -234,13 +216,11 @@ class InstancePool {
     this.buffer.needsUpdate = true;
     this.pending = 0;
   }
-
   shiftTime(dt) {
     for (let i = 0; i < this.capacity; i++) this.data[i * this.stride + 3] -= dt;
     this.pending = this.capacity;
   }
 }
-
 function noiseTexture(size = 128) {
   const data = new Uint8Array(size * size * 4);
   const layers = [4, 8, 16, 32].map((n) => ({ n, g: Float32Array.from({ length: n * n }, Math.random) }));
@@ -264,7 +244,6 @@ function noiseTexture(size = 128) {
   tex.needsUpdate = true;
   return tex;
 }
-
 export class PyroSystem {
   constructor({ stars, trails, embers, smoke }) {
     this.uniforms = {
@@ -277,7 +256,6 @@ export class PyroSystem {
     this.trails = new InstancePool(trails, STRIDE / 4);
     this.smoke = new InstancePool(smoke, 4);
     this.group = new THREE.Group();
-
     const material = (vertexShader, fragmentShader, extra = {}) =>
       new THREE.ShaderMaterial({
         vertexShader, fragmentShader, uniforms: this.uniforms,
@@ -296,22 +274,17 @@ export class PyroSystem {
       if (index) g.setIndex(index);
       return g;
     };
-
     add(new THREE.Points(this.smoke.attach(geometry([0, 0, 0])),
       material(SMOKE_VERT, SMOKE_FRAG, { blending: THREE.NormalBlending })), 5);
     add(new THREE.Points(this.stars.attach(geometry([0, 0, 0])), material(HEAD_VERT, HEAD_FRAG)), 8);
-
     const SEG = 12, strip = [], index = [];
     for (let i = 0; i <= SEG; i++) strip.push(i / SEG, -1, 0, i / SEG, 1, 0);
     for (let i = 0; i < SEG; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     add(new THREE.Mesh(this.stars.attach(geometry(strip, index)), material(RIBBON_VERT, RIBBON_FRAG)), 7);
-
     const slots = [];
     for (let i = 0; i < embers; i++) slots.push((i + Math.random()) / embers, Math.random(), Math.random());
     this.emberMesh = add(new THREE.Points(this.trails.attach(geometry(slots)), material(EMBER_VERT, EMBER_FRAG)), 6);
   }
-
-  /** s: {x,y,z,vx,vy,vz,t,life,k,g,size,colA,colB,change,fx,gold,streak,emberLife,ember,swirl,seed} */
   addStar(s) {
     const row = [
       s.x, s.y, s.z, s.t, s.vx, s.vy, s.vz, s.life, s.k, s.g, s.size, s.seed ?? Math.random(),
@@ -322,15 +295,12 @@ export class PyroSystem {
     this.stars.data.set(row, this.stars.next());
     if (s.emberLife > 0) this.trails.data.set(row, this.trails.next());
   }
-
   addSmoke(x, y, z, vx, vy, vz, t, life, size, density, tint = [0, 0, 0]) {
     this.smoke.data.set([x, y, z, t, vx, vy, vz, life, size, Math.random(), density, 0, ...tint, 0], this.smoke.next());
   }
-
   shiftTime(dt) {
     for (const pool of [this.stars, this.trails, this.smoke]) pool.shiftTime(dt);
   }
-
   flush() {
     this.stars.flush();
     this.trails.flush();

@@ -102,7 +102,7 @@ print(f"OK: WCAG & Stilva surface ratios passed (s0/s1={s01:.2f}, s1/s2={s12:.2f
 EOF
 
 echo "=== [2/5] Checking Repo Doc Budget (<= 5 .md files, AGENTS.md <= 80L & <= 12KB) ==="
-MD_COUNT=$(find . -maxdepth 3 -name "*.md" -not -path "./.git/*" | wc -l | tr -d ' ')
+MD_COUNT=$(find . -maxdepth 3 -name "*.md" -not -path "./.git/*" -not -path "./node_modules/*" | wc -l | tr -d ' ')
 if [ "$MD_COUNT" -gt 5 ]; then
   echo "FAIL: Found $MD_COUNT .md files (max 5 allowed)."
   exit 1

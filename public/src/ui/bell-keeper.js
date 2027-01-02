@@ -1,8 +1,5 @@
-/** Rings the Yongle Bell: by hand for a blessing, and by itself at the traditional times. */
 import { nextRinging, strokeGap } from "../engine/bell-calendar.js";
-
 const GRACE = 90e3; // still ring if a throttled tab wakes up this late
-
 export class BellKeeper {
   constructor({ engine, audio, blessings, onStrike }) {
     Object.assign(this, { engine, audio, blessings, onStrike });
@@ -13,21 +10,16 @@ export class BellKeeper {
     this.next = nextRinging(Date.now());
     setInterval(() => this._tick(), 1000);
   }
-
-  /** Turning the timed bells off also silences a round in progress. */
   setAuto(on) {
     this.auto = on;
     if (on) return;
     clearTimeout(this.ringing);
     this.ringing = null;
   }
-
-  /** The next timed bell in words, e.g. "05:00 晨钟". */
   get upcoming() {
     const { at, name } = this.next, time = new Date(at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
     return name.includes(":") ? name : `${time} ${name}`;
   }
-
   _tick() {
     const now = Date.now();
     if (now < this.next.at) return;
@@ -35,8 +27,6 @@ export class BellKeeper {
     this.next = nextRinging(now);
     if (this.auto && now - due.at < GRACE) this.ring(due);
   }
-
-  /** Words float above the crown for a few seconds, following the camera. */
   _say(title, detail = "", seconds = 6) {
     this.el.firstElementChild.textContent = title;
     this.el.lastElementChild.textContent = detail;
@@ -53,8 +43,6 @@ export class BellKeeper {
     this.following = true;
     follow();
   }
-
-  /** Automatic sequence; a hand strike never interrupts it. */
   ring(event) {
     clearTimeout(this.ringing);
     const hour = new Date().getHours(), night = event.strikes < 108 && (hour >= 23 || hour < 5);
@@ -67,12 +55,10 @@ export class BellKeeper {
     };
     stroke();
   }
-
   _strike(power, level) {
     this.engine.bell.strike(power);
     this.audio.strikeBell(power, level);
   }
-
   strikeByHand(power) {
     const wish = this.blessings[this.count++ % this.blessings.length];
     this._strike(power, 1);

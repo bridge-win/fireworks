@@ -1,5 +1,3 @@
-/** Real-footage gallery: filter chips, photo/video lightbox, and one-tap "same style in 3D". */
-
 const FILTERS = [
   ["全部", () => true],
   ["2027 跨年", (it) => it.category === "nye_2027"],
@@ -9,7 +7,6 @@ const FILTERS = [
 ];
 const PLAY = `<span class="play-circle" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></span>`;
 const $ = (id) => document.getElementById(id);
-
 export class RealGallery {
   constructor({ items, onSimulatePreset }) {
     this.items = items || [];
@@ -17,7 +14,6 @@ export class RealGallery {
     this.current = null;
     this.alt = false;
   }
-
   mount() {
     const wrap = $("gallery-filters");
     wrap.replaceChildren(...FILTERS.map(([label, test], i) => {
@@ -35,13 +31,11 @@ export class RealGallery {
     this._bindModal();
     this.render(FILTERS[0][1]);
   }
-
   render(test) {
     const shown = this.items.filter(test);
     $("gallery-state").innerHTML = shown.length ? "" : '<div class="state-box"><h3 class="state-title">这里还没有内容</h3><p class="state-desc">换个分类看看。</p></div>';
     $("gallery-grid").replaceChildren(...shown.map((item) => this._card(item)));
   }
-
   _card(item) {
     const card = document.createElement("article");
     card.className = "gallery-card";
@@ -62,7 +56,6 @@ export class RealGallery {
     card.querySelector(".chip").addEventListener("click", () => this.onSimulatePreset(item.preset_id, item.title_zh));
     return card;
   }
-
   _bindModal() {
     $("video-modal").addEventListener("click", (e) => { if (e.target === e.currentTarget) this.closeModal(); });
     $("modal-close").addEventListener("click", () => this.closeModal());
@@ -76,7 +69,6 @@ export class RealGallery {
       this.onSimulatePreset(item.preset_id, item.title_zh);
     });
   }
-
   openModal(item) {
     this.current = item;
     this.alt = false;
@@ -89,7 +81,6 @@ export class RealGallery {
     $("video-modal").setAttribute("aria-hidden", "false");
     $("modal-close").focus();
   }
-
   _loadMedia() {
     const { youtube_video_id: id, alt_video_id: altId, image_url: image, title_zh: title } = this.current, alt = $("modal-alt-angle");
     alt.hidden = !altId;
@@ -98,7 +89,6 @@ export class RealGallery {
       ? `<iframe src="https://www.youtube-nocookie.com/embed/${this.alt ? altId : id}?autoplay=1&rel=0" title="${title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
       : `<img src="${image}" alt="${title}" />`;
   }
-
   closeModal() {
     $("video-modal").classList.remove("is-open");
     $("video-modal").setAttribute("aria-hidden", "true");
@@ -106,7 +96,6 @@ export class RealGallery {
     this.current = null;
     this.opener?.focus();
   }
-
   isModalOpen() {
     return this.current !== null;
   }

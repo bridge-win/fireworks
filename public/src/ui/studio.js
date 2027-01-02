@@ -1,17 +1,13 @@
-/** Effect picker: tap an effect to hold it "in hand", switch theme, fine-tune if wanted. */
-
 const pct = (v) => `${Math.round(v * 100)}%`;
 const SLIDERS = {
   rate: [pct, "launchRate"], scale: [pct, "burstScale"], trail: [pct, "trailFactor"],
   gravity: [pct, "gravityFactor"], crackle: [pct, "crackleIntensity"], volume: [pct, null],
 };
 const $ = (id) => document.getElementById(id);
-
 export class PyroStudio {
   constructor({ contract, engine, audio }) {
     Object.assign(this, { contract, engine, audio });
   }
-
   mount() {
     const { shells, blessing_presets: presets } = this.contract;
     this.shellChips = this._chips("shell-grid", [{ id: null, name_zh: "轮放", default_colors: ["#F3F5FA"] }, ...shells], (s) => {
@@ -29,7 +25,6 @@ export class PyroStudio {
       return btn;
     };
     this.presetChips = this._chips("preset-list", presets, text, (p) => this.applyPreset(p.id));
-
     for (const [key, [format, field]] of Object.entries(SLIDERS)) $(`slider-${key}`).addEventListener("input", (e) => {
       const v = Number(e.target.value);
       $(`val-${key}`).textContent = format(v);
@@ -43,7 +38,6 @@ export class PyroStudio {
     this.pick(null);
     this._credits();
   }
-
   _chips(containerId, items, build, onPick) {
     const chips = new Map(items.map((item) => {
       const btn = build(item);
@@ -57,12 +51,9 @@ export class PyroStudio {
     $(containerId).replaceChildren(...chips.values());
     return chips;
   }
-
   _mark(chips, activeId) {
     for (const [id, btn] of chips) btn.setAttribute("aria-pressed", String(id === activeId));
   }
-
-  /** Hold one effect in hand (null = rotate through all of them). */
   pick(shellId, preview = false) {
     const { engine } = this, shell = engine.shells.get(shellId);
     engine.inHand = shellId;
@@ -70,13 +61,10 @@ export class PyroStudio {
     $("hand-label").textContent = shell ? "点夜空，只放它" : "点一次换一种";
     if (preview && shell) engine.launch({ shellId, x: 0, y: engine.top * 0.64, power: 0.62, duration: 1.2 });
   }
-
   _credits() {
-    // Only licences that require attribution are shown; public-domain sources stay in the contract.
     const owed = this.contract.audio_credits.filter((c) => c.license.startsWith("CC BY"));
     $("credits").innerHTML = owed.map((c) => `<li>钟声：<a href="${c.source_url}" target="_blank" rel="noopener noreferrer">${c.files.join("、")}</a> · ${c.license}</li>`).join("");
   }
-
   applyPreset(presetId, { firePreview = true } = {}) {
     const { blessing_presets: presets } = this.contract, preset = presets.find((p) => p.id === presetId) || presets[0];
     this._mark(this.presetChips, preset.id);

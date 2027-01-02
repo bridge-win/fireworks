@@ -1,14 +1,6 @@
-/**
- * Yongle Bell (永乐大钟, Ming dynasty, ~6.75 m tall, 46.5 t) as an interactive 3D object:
- * the sutra-covered bronze body and its loop crown, hanging low over the lake.
- * 46 tonnes hardly move when struck, so the sway stays below one degree.
- */
 import * as THREE from "three";
-
-// Heart Sutra — stands in for the ~230,000 characters of scripture cast on the original.
 const SUTRA = "觀自在菩薩行深般若波羅蜜多時照見五蘊皆空度一切苦厄舍利子色不異空空不異色色即是空空即是色受想行識亦復如是舍利子是諸法空相不生不滅不垢不淨不增不減是故空中無色無受想行識無眼耳鼻舌身意無色聲香味觸法無眼界乃至無意識界無無明亦無無明盡乃至無老死亦無老死盡無苦集滅道無智亦無得以無所得故菩提薩埵依般若波羅蜜多故心無罣礙無罣礙故無有恐怖遠離顛倒夢想究竟涅槃三世諸佛依般若波羅蜜多故得阿耨多羅三藐三菩提故知般若波羅蜜多是大神咒是大明咒是無上咒是無等等咒能除一切苦真實不虛";
 const PROFILE = [[1.66, 0], [1.68, 0.1], [1.6, 0.3], [1.5, 0.75], [1.41, 1.4], [1.34, 2.2], [1.29, 3.1], [1.23, 4], [1.14, 4.62], [0.98, 5.05], [0.72, 5.32], [0.4, 5.46], [0, 5.5]];
-
 function inscriptionTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
@@ -37,7 +29,6 @@ function inscriptionTexture() {
   texture.anisotropy = 8;
   return texture;
 }
-
 export class YongleBell {
   constructor(renderer) {
     this.renderer = renderer;
@@ -69,7 +60,6 @@ export class YongleBell {
     mesh(body, this.bronze, -6.75, this.hanging);
     mesh(rim, this.plain, -6.7, this.hanging);
     for (const a of [0, Math.PI / 2]) mesh(new THREE.TorusGeometry(0.42, 0.12, 10, 24, Math.PI).rotateY(a), this.plain, -1.3, this.hanging);
-
     const lamp = new THREE.PointLight(0xffe0b8, 210, 0, 2); // a lantern off to one side
     lamp.position.set(6, 2, 7);
     this.flash = new THREE.PointLight(0xffffff, 0, 0, 2);
@@ -80,8 +70,6 @@ export class YongleBell {
     this.hitArea = mesh(new THREE.BoxGeometry(3.9, 7, 3.9), new THREE.MeshBasicMaterial({ visible: false }), 3.3, this.group);
     this.raycaster = new THREE.Raycaster();
   }
-
-  /** Reflect the place the bell hangs in (supports both 360° panoramas and 3D relief photos). */
   setSurroundings(sky, scene = {}) {
     const look = scene.look || {};
     const heading = look.heading ?? 0.5;
@@ -102,27 +90,20 @@ export class YongleBell {
     this.bronze.envMap = this.plain.envMap = texture;
     this.bronze.needsUpdate = this.plain.needsUpdate = true;
   }
-
   hitTest(ndc, camera) {
     this.raycaster.setFromCamera(ndc, camera);
     return this.raycaster.intersectObject(this.hitArea, false).length > 0;
   }
-
-  /** Screen position (NDC) just above the crown, for the blessing text. */
   anchor(camera) {
     return new THREE.Vector3(0, 7.1, 0).applyMatrix4(this.group.matrixWorld).project(camera);
   }
-
-  /** Lean back very slightly while a strike is being drawn. */
   draw(power) {
     this.pull = power;
   }
-
   strike(power) {
     this.pull = 0;
     this.swingV -= 0.016 + power * 0.026;
   }
-
   update(dt, flashColor) {
     this.swingV += ((this.pull * 0.004 - this.swing) * 9 - this.swingV * 0.5) * dt;
     this.swing += this.swingV * dt;
