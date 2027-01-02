@@ -37,7 +37,7 @@ export class ScenePicker {
       card.className = "scene-card";
       card.dataset.scene = scene.id;
       card.title = `${scene.city_zh} · ${scene.name_zh} — ${scene.desc_zh}`;
-      const modeTag = scene.mode === "pano360" ? "360°" : "2.5D";
+      const modeTag = scene.mode === "pano360" || scene.mode === "splat3d" || scene.osm_url ? "360° 3D" : "360°";
       card.innerHTML = `
         <div class="scene-thumb"><img src="./${scene.thumb_url}" alt="${scene.name_zh}" width="320" height="200" loading="lazy" decoding="async" /></div>
         <div class="scene-meta">

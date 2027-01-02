@@ -66,9 +66,10 @@ const HEAD_FRAG = /* glsl */ `
   void main() {
     vec2 q = gl_PointCoord * 2.0 - 1.0; float d = dot(q, q);
     if (d > 1.0) discard;
-    float core = exp(-d * 13.0), glow = exp(-d * 4.0) * (1.0 - d);
+    float core = exp(-d * 14.5), glow = exp(-d * 4.2) * (1.0 - d);
+    float glint = (exp(-abs(q.x) * 18.0) * exp(-abs(q.y) * 3.8) + exp(-abs(q.y) * 18.0) * exp(-abs(q.x) * 3.8)) * 0.26;
     float lum = dot(vCol, vec3(0.3, 0.5, 0.2));
-    vec3 star = vCol * (core * 2.6 + glow * 0.32) + vec3(lum * core * 0.85);
+    vec3 star = vCol * (core * 2.75 + glow * 0.34 + glint) + vec3(lum * (core * 0.92 + glint * 0.45));
     gl_FragColor = vec4(mix(star, vCol * glow, vHalo), 1.0);
   }
 `;
@@ -87,7 +88,7 @@ const RIBBON_VERT = /* glsl */ `
     if (c.w < 1.0) return;
     vec2 dir = (c3.xy / c3.w - c2.xy / c2.w) * uRes;
     float len = length(dir); dir = len > 1e-4 ? dir / len : vec2(0.0, 1.0);
-    float w = a2.z * 0.30 * uPx / c.w * (1.0 - 0.55 * position.x), mn = 0.9;
+    float w = a2.z * 0.30 * uPx / c.w * (1.0 - 0.72 * position.x), mn = 0.85;
     float I = min(1.0, w / mn); w = max(w, mn);
     c.xy += vec2(-dir.y, dir.x) * position.y * w / uRes * 2.0 * c.w;
     gl_Position = c;
@@ -96,19 +97,20 @@ const RIBBON_VERT = /* glsl */ `
     vec3 col = mix(a3.rgb, a4.rgb, smoothstep(a3.w - 0.05, a3.w + 0.05, f));
     if (fx == 4.0) I *= smoothstep(a3.w - 0.05, a3.w + 0.03, f);
     if (fx == 3.0) I *= 1.0 - smoothstep(a3.w, a3.w + 0.1, f);
-    vec3 fire = mix(vec3(1.9, 1.05, 0.42), vec3(0.95, 0.24, 0.03), cool);
+    vec3 fire = mix(vec3(2.15, 1.25, 0.52), vec3(0.95, 0.22, 0.03), cool);
     I *= pow(1.0 - cool, 1.5) * smoothstep(1.02, 0.7, f) * (0.5 + 1.6 * exp(-t * 4.0));
     I *= 0.6 + 0.8 * hash(a2.w * 41.9);
-    vT = t * 46.0 + a2.w * 200.0; vGrain = gold;
-    vCol = mix(col, fire, gold) * I * 0.62;
+    vT = t * 58.0 + a2.w * 200.0; vGrain = gold;
+    vCol = mix(col, fire, gold) * I * 0.68;
   }
 `;
 const RIBBON_FRAG = /* glsl */ `
   varying vec3 vCol; varying float vX, vT, vGrain;
   float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   void main() { // charcoal and metal tails are clouds of separate sparks, not smooth lines
-    float n = mix(hash(floor(vT)), hash(floor(vT) + 1.0), fract(vT));
-    gl_FragColor = vec4(vCol * exp(-vX * vX * 3.2) * (1.0 - vX * vX) * mix(1.0, 0.15 + 1.9 * n * n, vGrain), 1.0);
+    float n1 = mix(hash(floor(vT)), hash(floor(vT) + 1.0), fract(vT));
+    float spark = 0.14 + 1.65 * n1 * n1 + 0.42 * step(0.82, hash(floor(vT * 2.3)));
+    gl_FragColor = vec4(vCol * exp(-vX * vX * 3.4) * (1.0 - vX * vX) * mix(1.0, spark, vGrain), 1.0);
   }
 `;
 const EMBER_VERT = /* glsl */ `
@@ -125,7 +127,7 @@ const EMBER_VERT = /* glsl */ `
     vec3 v = velAt(tau) * 0.22 + rnd * 3.0;
     vec3 p = pathAt(tau) + v * (1.0 - exp(-2.4 * ea)) / 2.4 + vec3(uWind, -1.9, 0.0) * ea * min(1.0, ea);
     float h = ea / el, gold = fract(a4.w) * 2.0;
-    vec3 hot = mix(vec3(2.6, 1.7, 0.8), vec3(1.7, 0.42, 0.05), smoothstep(0.0, 0.75, h));
+    vec3 hot = mix(vec3(2.9, 1.95, 0.95), vec3(1.85, 0.44, 0.04), smoothstep(0.0, 0.78, h));
     vec3 tint = mix(a3.rgb, a4.rgb, smoothstep(a3.w - 0.05, a3.w + 0.05, tau / life));
     float I = a5.z * pow(1.0 - h, 1.3) * smoothstep(1.0, 0.8, tau / life * 0.98);
     if (floor(a4.w + 0.001) == 2.0) I *= 0.35 + 3.4 * step(0.80, hash(floor(uTime * 15.0) + r * 97.0));
@@ -161,7 +163,7 @@ const SMOKE_VERT = /* glsl */ `
     vec3 p = a0.xyz + a1.xyz * (1.0 - exp(-1.4 * age)) / 1.4 + vec3(uWind * 1.6, 0.35, 0.0) * age;
     vec3 lit = vec3(0.002, 0.003, 0.005) + a3.rgb * (1.0 - f) * (1.0 - f);
     for (int i = 0; i < ${FLASHES}; i++) {
-      vec3 d = uFlashPos[i] - p; lit += mix(vec3(dot(uFlashCol[i], vec3(0.33))), uFlashCol[i], 0.45) * 0.09 / (1.0 + dot(d, d) * 0.0075);
+      vec3 d = uFlashPos[i] - p; lit += mix(vec3(dot(uFlashCol[i], vec3(0.33))), uFlashCol[i], 0.52) * 0.125 / (1.0 + dot(d, d) * 0.0055);
     }
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_PointSize = min(a2.x * (0.4 + 0.95 * sqrt(f)) * uPx / max(1.0, -mv.z), 240.0);

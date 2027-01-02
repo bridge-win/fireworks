@@ -78,7 +78,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Haogang0325 · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Potala_Palace_in_Lights.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Potala_Palace_in_Lights.jpg",
+      "osm_url": "scenes/lhasa-osm.json"
     },
     {
       "id": "beijing",
@@ -101,7 +102,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Morio · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:North-eastern_corner_tower_(Forbidden_City)_2016_March.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:North-eastern_corner_tower_(Forbidden_City)_2016_March.jpg",
+      "osm_url": "scenes/beijing-osm.json"
     },
     {
       "id": "xian",
@@ -124,7 +126,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "源義信 · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:2023-10-10_Yung-ning_Gate_(%E6%B0%B8%E5%AF%A7%E9%96%80)_of_Hsi-an_(%E8%A5%BF%E5%AE%89)_03.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:2023-10-10_Yung-ning_Gate_(%E6%B0%B8%E5%AF%A7%E9%96%80)_of_Hsi-an_(%E8%A5%BF%E5%AE%89)_03.jpg",
+      "osm_url": "scenes/xian-osm.json"
     },
     {
       "id": "dayanta",
@@ -147,7 +150,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Liuxingy · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:%E5%A4%9C%E9%97%B4%E8%A5%BF%E5%AE%89%E5%A4%A7%E9%9B%81%E5%A1%94_01.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:%E5%A4%9C%E9%97%B4%E8%A5%BF%E5%AE%89%E5%A4%A7%E9%9B%81%E5%A1%94_01.jpg",
+      "osm_url": "scenes/dayanta-osm.json"
     },
     {
       "id": "leifeng",
@@ -170,7 +174,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Hermann Luyken · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:2014.11.21.184351_Leifeng_Pagoda_night_Xihu_Hangzhou.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:2014.11.21.184351_Leifeng_Pagoda_night_Xihu_Hangzhou.jpg",
+      "osm_url": "scenes/leifeng-osm.json"
     },
     {
       "id": "hangzhou",
@@ -193,7 +198,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Morio · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:West_Lake_and_White_Pagoda_(Hangzhou)_night_2_2016_January.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:West_Lake_and_White_Pagoda_(Hangzhou)_night_2_2016_January.jpg",
+      "osm_url": "scenes/hangzhou-osm.json"
     },
     {
       "id": "guilin",
@@ -216,7 +222,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "King of Hearts · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Sun_and_Moon_Pagodas_Guilin_November_2017_HDR.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sun_and_Moon_Pagodas_Guilin_November_2017_HDR.jpg",
+      "osm_url": "scenes/guilin-osm.json"
     },
     {
       "id": "tengwangge",
@@ -239,7 +246,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Akira CA · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Nanchang_Skyline.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nanchang_Skyline.jpg",
+      "osm_url": "scenes/tengwangge-osm.json"
     },
     {
       "id": "hongyadong",
@@ -262,7 +270,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Deepak-nsk · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Hongya_Cave_pavilions_before_the_Chongqing_skyline_at_night.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hongya_Cave_pavilions_before_the_Chongqing_skyline_at_night.jpg",
+      "osm_url": "scenes/hongyadong-osm.json"
     },
     {
       "id": "fenghuang",
@@ -308,7 +317,8 @@
       "behind": false,
       "relief": 1.0,
       "credit": "Qa003qa003 · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Changsha_20170715_200342.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Changsha_20170715_200342.jpg",
+      "osm_url": "scenes/changsha-osm.json"
     },
     {
       "id": "longshan",
@@ -331,7 +341,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Francisco Anzola · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:2016-10-13_Night_at_the_Bangka_Lungshan_Temple.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:2016-10-13_Night_at_the_Bangka_Lungshan_Temple.jpg",
+      "osm_url": "scenes/longshan-osm.json"
     },
     {
       "id": "taipei",
@@ -354,7 +365,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "xiangyang17 · CC BY-SA 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Taipei_Night_Skyline_from_Hongludi_20240113.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Taipei_Night_Skyline_from_Hongludi_20240113.jpg",
+      "osm_url": "scenes/taipei-osm.json"
     },
     {
       "id": "victoria_harbour",
@@ -377,7 +389,8 @@
       "behind": false,
       "relief": 1.0,
       "credit": "Wilson Hui · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_at_Night_-_Star_Ferry_-_Flickr_-_Wilson_Hui.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_at_Night_-_Star_Ferry_-_Flickr_-_Wilson_Hui.jpg",
+      "osm_url": "scenes/victoria_harbour-osm.json"
     },
     {
       "id": "macau",
@@ -400,7 +413,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Abasaa · Public domain",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Night_at_Ruins_of_St._Paul%27s_(Macau)_01.JPG"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Night_at_Ruins_of_St._Paul%27s_(Macau)_01.JPG",
+      "osm_url": "scenes/macau-osm.json"
     },
     {
       "id": "kyoto",
@@ -423,7 +437,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Martin Falbisoner · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-06.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-06.jpg",
+      "osm_url": "scenes/kyoto-osm.json"
     },
     {
       "id": "sensoji",
@@ -446,7 +461,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Maarten Heerlien from Voorschoten, The Netherlands · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Sens%C5%8D-ji_by_night_(9412270650).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sens%C5%8D-ji_by_night_(9412270650).jpg",
+      "osm_url": "scenes/sensoji-osm.json"
     },
     {
       "id": "itsukushima",
@@ -469,7 +485,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Arcimboldo (Eckhard Pecher) · CC BY-SA 3.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Itsukushima_Torrii_Nightview_Sep08.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Itsukushima_Torrii_Nightview_Sep08.jpg",
+      "osm_url": "scenes/itsukushima-osm.json"
     },
     {
       "id": "fuji",
@@ -492,7 +509,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Alpsdake · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Laku_Tanuki_(at_night).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Laku_Tanuki_(at_night).jpg",
+      "osm_url": "scenes/fuji-osm.json"
     },
     {
       "id": "bangkok",
@@ -515,7 +533,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Radek Kucharski · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Wat_Arun_2023.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Wat_Arun_2023.jpg",
+      "osm_url": "scenes/bangkok-osm.json"
     },
     {
       "id": "yangon",
@@ -561,7 +580,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Rupeshsarkar · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Golden_Temple_-_Amritsar_-_Punjab_-_0002.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Golden_Temple_-_Amritsar_-_Punjab_-_0002.jpg",
+      "osm_url": "scenes/amritsar-osm.json"
     },
     {
       "id": "seoul",
@@ -584,7 +604,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Lunisaa · CC BY 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Gyeongbokgung_Palace_at_Night.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Gyeongbokgung_Palace_at_Night.jpg",
+      "osm_url": "scenes/seoul-osm.json"
     },
     {
       "id": "singapore",
@@ -607,7 +628,8 @@
       "behind": false,
       "relief": 1.0,
       "credit": "Dietmar Rabich · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Singapore_(SG),_Marina_Bay,_Night_View_--_2019_--_4682.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Singapore_(SG),_Marina_Bay,_Night_View_--_2019_--_4682.jpg",
+      "osm_url": "scenes/singapore-osm.json"
     },
     {
       "id": "blue_mosque",
@@ -630,7 +652,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "David Spender · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:The_Blue_Mosque_at_night.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_Blue_Mosque_at_night.jpg",
+      "osm_url": "scenes/blue_mosque-osm.json"
     },
     {
       "id": "rome",
@@ -653,7 +676,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Jebulon · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Saint_Peter's_Basilica,_Sant'Angelo_bridge,_by_night,_Rome,_Italy.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Saint_Peter's_Basilica,_Sant'Angelo_bridge,_by_night,_Rome,_Italy.jpg",
+      "osm_url": "scenes/rome-osm.json"
     },
     {
       "id": "venice",
@@ -676,7 +700,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Miguel Mendez · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Salute_at_night_(14023275526).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Salute_at_night_(14023275526).jpg",
+      "osm_url": "scenes/venice-osm.json"
     },
     {
       "id": "athens",
@@ -699,7 +724,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "George E. Koronaios · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:The_Acropolis_of_Athens_at_night_on_October_19,_2024.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_Acropolis_of_Athens_at_night_on_October_19,_2024.jpg",
+      "osm_url": "scenes/athens-osm.json"
     },
     {
       "id": "sagrada_familia",
@@ -722,7 +748,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Maksim Sokolov (maxergon.com) · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_at_night_01.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_at_night_01.jpg",
+      "osm_url": "scenes/sagrada_familia-osm.json"
     },
     {
       "id": "prague",
@@ -745,7 +772,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Marc-Olivier Giguere · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Charles_Bridge_at_night_-_Prague_01.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Charles_Bridge_at_night_-_Prague_01.jpg",
+      "osm_url": "scenes/prague-osm.json"
     },
     {
       "id": "christ_redeemer",
@@ -768,7 +796,8 @@
       "behind": true,
       "relief": 1.0,
       "credit": "Arne Müseler · CC BY-SA 3.0 de",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Cristo_Redentor_night.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Cristo_Redentor_night.jpg",
+      "osm_url": "scenes/christ_redeemer-osm.json"
     },
     {
       "id": "shanghai",
@@ -791,7 +820,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "そらみみ (Soramimi) · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Huangpujiang_River_and_Lujiazui_Area_at_night_20150913-10.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Huangpujiang_River_and_Lujiazui_Area_at_night_20150913-10.jpg",
+      "osm_url": "scenes/shanghai-osm.json"
     },
     {
       "id": "tokyo",
@@ -814,7 +844,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "David Kernan · CC BY 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Minato_City,_Tokyo,_Japan_(Night).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Minato_City,_Tokyo,_Japan_(Night).jpg",
+      "osm_url": "scenes/tokyo-osm.json"
     },
     {
       "id": "istanbul",
@@ -837,7 +868,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Ninara · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Bosphorus_Dinner_Cruise_(52126317394).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Bosphorus_Dinner_Cruise_(52126317394).jpg",
+      "osm_url": "scenes/istanbul-osm.json"
     },
     {
       "id": "paris",
@@ -860,7 +892,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Giles Laurent · 灯光设计 Pierre Bideau · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:1007_Eiffel_tower_night_illumination_by_Pierre_Bideau_in_Paris_Photo_by_Giles_Laurent.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:1007_Eiffel_tower_night_illumination_by_Pierre_Bideau_in_Paris_Photo_by_Giles_Laurent.jpg",
+      "osm_url": "scenes/paris-osm.json"
     },
     {
       "id": "london",
@@ -883,7 +916,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Helen Ilus · CC BY-SA 4.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_night_from_South_Bank.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_night_from_South_Bank.jpg",
+      "osm_url": "scenes/london-osm.json"
     },
     {
       "id": "budapest",
@@ -906,7 +940,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Prolete · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Budapest_parliament_at_night.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Budapest_parliament_at_night.jpg",
+      "osm_url": "scenes/budapest-osm.json"
     },
     {
       "id": "dubai",
@@ -929,7 +964,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Michaelbibin · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Dubai_skyscrapers_at_night_2011.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Dubai_skyscrapers_at_night_2011.jpg",
+      "osm_url": "scenes/dubai-osm.json"
     },
     {
       "id": "newyork",
@@ -952,7 +988,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "John Cunniff · CC BY 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_Downtown_Manhattan,_and_One_World_Trade_Center,_blue_hour_(20222411585).jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_Downtown_Manhattan,_and_One_World_Trade_Center,_blue_hour_(20222411585).jpg",
+      "osm_url": "scenes/newyork-osm.json"
     },
     {
       "id": "sydney",
@@ -975,7 +1012,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Romain Pontida · CC BY-SA 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_bridge,_CBD_and_opera_house_after_sunset,_Sydney,_Australia.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_bridge,_CBD_and_opera_house_after_sunset,_Sydney,_Australia.jpg",
+      "osm_url": "scenes/sydney-osm.json"
     },
     {
       "id": "cairo",
@@ -998,7 +1036,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "@bastique · CC BY-SA 2.0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Nile_River_in_Cairo_night_scene.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nile_River_in_Cairo_night_scene.jpg",
+      "osm_url": "scenes/cairo-osm.json"
     },
     {
       "id": "sanfrancisco",

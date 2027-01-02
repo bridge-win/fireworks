@@ -50,6 +50,9 @@ for s in data["scenes"]:
         assert (pathlib.Path("public") / s["maps_url"]).is_file(), f"Missing 3D maps for {sid}"
         used_scene_files.add(pathlib.Path(s["image_url"]).name)
         used_scene_files.add(pathlib.Path(s["maps_url"]).name)
+    if s.get("osm_url"):
+        assert (pathlib.Path("public") / s["osm_url"]).is_file(), f"Missing OSM 3D surround for {sid}"
+        used_scene_files.add(pathlib.Path(s["osm_url"]).name)
 
 stray = {f.name for f in pathlib.Path("public/scenes").iterdir() if f.is_file()} - used_scene_files
 assert not stray, f"Unused scene files: {sorted(stray)}"

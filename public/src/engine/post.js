@@ -5,7 +5,7 @@ const DOWN = /* glsl */ `
   vec3 s(float x, float y) { return min(texture2D(tex, vUv + vec2(x, y) * texel).rgb, vec3(40.0)); }
   vec3 firefly(vec3 c) {
     float l = max(c.r, max(c.g, c.b));
-    float th = 1.15, knee = 0.45;
+    float th = 1.18, knee = 0.44;
     float rq = clamp(l - th + knee, 0.0, 2.0 * knee);
     float gain = max((rq * rq) / (4.0 * knee + 1e-5), l - th) / max(l, 1e-4);
     return c * gain / (1.0 + l * 0.14);
@@ -40,7 +40,7 @@ const FINAL = /* glsl */ `
     vec3 avg = (n + s + e + w) * 0.25;
     vec3 mn = min(c, min(min(n, s), min(e, w)));
     vec3 mx = max(c, max(max(n, s), max(e, w)));
-    return clamp(c + (c - avg) * uSharp, mn * 0.92, mx * 1.08);
+    return clamp(c + (c - avg) * uSharp, mn * 0.90, mx * 1.10);
   }
   void main() {
     vec3 c = sharpSample(vUv) + texture2D(bloom, vUv).rgb * uBloom;
@@ -70,7 +70,7 @@ export class HdrPipeline {
     this.finalMat = pass(FINAL, {
       tex: { value: this.scene.texture }, bloom: { value: this.down[0].texture },
       uTexel: { value: new THREE.Vector2(1 / 1000, 1 / 1000) },
-      uExposure: { value: 1 }, uBloom: { value: 0.20 }, uSeed: { value: 0 }, uSharp: { value: 0.46 },
+      uExposure: { value: 1 }, uBloom: { value: 0.21 }, uSeed: { value: 0 }, uSharp: { value: 0.48 },
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.finalMat);
     this.quad.frustumCulled = false;

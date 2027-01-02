@@ -42,15 +42,15 @@ const DECK_FRAG = /* glsl */ `
   void main() {
     float edge = 1.0 - smoothstep(0.68, 1.0, length(vW.xz - uCenter) / uRadius);
     if (edge < 0.005) discard;
-    vec3 stone = pow(texture2D(uStone, vW.xz * 0.085).rgb, vec3(2.2)), lit = stone * vec3(0.055, 0.072, 0.11), vd = normalize(cameraPosition - vW);
+    vec3 stone = pow(texture2D(uStone, vW.xz * 0.14).rgb, vec3(2.2)), lit = stone * vec3(0.11, 0.14, 0.21), vd = normalize(cameraPosition - vW);
     for (int i = 0; i < ${FLASHES}; i++) {
       vec3 l = uFlashPos[i] - vW, ln = normalize(l);
-      float spec = pow(max(0.0, normalize(ln + vd).y), 26.0) * 0.45;
-      lit += uFlashCol[i] * (stone * max(0.0, ln.y) * 0.055 + vec3(spec) * 0.015) / (1.0 + dot(l, l) * 0.00045);
+      float spec = pow(max(0.0, normalize(ln + vd).y), 24.0) * 0.55;
+      lit += uFlashCol[i] * (stone * max(0.0, ln.y) * 0.08 + vec3(spec) * 0.022) / (1.0 + dot(l, l) * 0.00042);
     }
     for (int i = 0; i < 4; i++) if (uFusePow[i] > 0.0) {
       vec3 l = uFusePos[i] - vW;
-      lit += vec3(1.8, 0.85, 0.25) * (stone * 0.9 + 0.08) * (uFusePow[i] / (1.0 + dot(l, l) * 0.14));
+      lit += vec3(2.0, 0.92, 0.28) * (stone * 1.15 + 0.09) * (uFusePow[i] / (1.0 + dot(l, l) * 0.14));
     }
     gl_FragColor = vec4(lit, edge * 0.86);
   }
@@ -83,10 +83,21 @@ export class GroundPyroDeck {
     this.mBore = new THREE.MeshBasicMaterial({ color: 0x07090f });
     this.mEmber = new THREE.MeshBasicMaterial({ color: 0xffd780 });
     this.fuseLight = new THREE.PointLight(0xffa640, 0, 26, 2);
-    this.group.add(new THREE.HemisphereLight(0x4b628c, 0x161922, 1.35), this.fuseLight);
+    this.reticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.28, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xf5a623, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    this.reticle.position.y = DECK_Y + 0.03;
+    this.reticle.visible = false;
+    this.group.add(new THREE.HemisphereLight(0x4b628c, 0x161922, 1.35), this.fuseLight, this.reticle);
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -DECK_Y);
     this._ray = new THREE.Raycaster();
     this._hit = new THREE.Vector3();
+  }
+  setReticle(pt) {
+    if (!pt) { this.reticle.visible = false; return; }
+    this.reticle.position.set(pt.x, DECK_Y + 0.03, pt.z);
+    this.reticle.visible = true;
   }
   setCenter(z) {
     this.deck.position.z = z;

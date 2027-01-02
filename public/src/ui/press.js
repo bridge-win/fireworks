@@ -37,6 +37,7 @@ export class PressController {
     this.pinchDist = 0;
     this.lastTick = performance.now();
     surface.addEventListener("pointerdown", (e) => this._down(e));
+    surface.addEventListener("pointerleave", () => this.engine.hoverGround(null));
     addEventListener("pointermove", (e) => this._move(e), { passive: true });
     for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => this._up(e));
     surface.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -147,7 +148,10 @@ export class PressController {
   }
   _move(e) {
     const entry = this.active.get(e.pointerId);
-    if (!entry) return;
+    if (!entry) {
+      if (e.pointerType === "mouse") this.engine.hoverGround(e.clientX, e.clientY);
+      return;
+    }
     const dx = e.clientX - entry.x, dy = e.clientY - entry.y;
     entry.pressure = e.pressure;
     if (entry.canPull && this._pullsMenu(entry, e)) {

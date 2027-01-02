@@ -129,6 +129,7 @@ export class Fireworks3DEngine {
     this.top = EYE_HEIGHT + this.dist * Math.tan(tilt + half);
     this.halfW = this.dist * Math.tan(half) * this.aspect;
     this.world?.fit(Math.atan(Math.tan(half) * this.aspect));
+    this.world?.setCenter(this.dist);
     this.ground?.setCenter(this.dist);
     this.pyro.uniforms.uPx.value = ph / (2 * Math.tan(half));
     this.pyro.uniforms.uRes.value.set(pw, ph);
@@ -263,7 +264,7 @@ export class Fireworks3DEngine {
     detonate(def.id, this.sink, options);
     const col = hdr(pal[0]);
     this._flash(ground ? { ...p, y: 4 } : p, col, (0.35 + power * 1.05) * (ground ? 0.4 : 1));
-    if (!ground) this.pyro.addStar({ ...p, t: this.time, vx: 0, vy: 0, vz: 0, k: 1, g: 0, life: 0.3 + power * 0.18, size: R * (config.calmMode ? 0.4 : 0.85), colA: hdr("#FFF1DC", 0.9), colB: col, change: 0.4, fx: FX.HALO });
+    if (!ground) this.pyro.addStar({ ...p, t: this.time, vx: 0, vy: 0, vz: 0, k: 1, g: 0, life: 0.24 + power * 0.14, size: R * (config.calmMode ? 0.34 : 0.56), colA: hdr("#FFF1DC", 0.68), colB: col, change: 0.4, fx: FX.HALO });
     this._smoke(ground ? { ...p, y: 5 } : p, R * (ground ? 0.4 : 1.05), 0.1 + power * 0.05, this.time + 0.05);
     this.audio.burst({ ...this._acoustics(p), power, near });
     if (near && !config.calmMode) {
@@ -302,7 +303,11 @@ export class Fireworks3DEngine {
     this._tmpNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
     return this.ground.pickGround(this._tmpNdc, this.camera);
   }
+  hoverGround(clientX, clientY) {
+    this.ground?.setReticle(clientX == null ? null : this.pickGround(clientX, clientY));
+  }
   placeGroundFirework(pt, { shellId = this.inHand || this.nextShell(), shots } = {}) {
+    this.ground?.setReticle(null);
     const def = this.shells.get(shellId) || this.shells.values().next().value;
     const isGround = GROUND.has(def.id);
     const nShots = shots ?? (isGround ? 1 : (Math.random() < 0.35 ? 3 : 1));
@@ -326,6 +331,7 @@ export class Fireworks3DEngine {
     const from = { x: it.pos.x, y: it.isCake ? 1.45 : 2.35, z: it.pos.z };
     const distToCam = Math.hypot(from.x - this.camera.position.x, from.z - this.camera.position.z);
     const near = distToCam < 95;
+    if (!this.config.calmMode && distToCam < 22) this.shake = Math.max(this.shake, (1 - distToCam / 22) * 1.15);
     if (GROUND.has(it.shellId)) {
       this._muzzle(from, 0.85);
       this.audio.lift({ ...this._acoustics(from), power: 0.85, near });
@@ -596,9 +602,11 @@ export class Fireworks3DEngine {
   _render() {
     const { renderer, mirrored, world, pyro } = this, { uPx, uRes } = pyro.uniforms;
     const px = uPx.value;
+    const retVis = this.ground.reticle.visible;
     mirrored.scale.y = -1;
     pyro.emberMesh.visible = false;
     this.ground.deck.visible = false;
+    this.ground.reticle.visible = false;
     world.setMirroring(true);
     uPx.value = px / 4;
     uRes.value.set(this.mirror.width, this.mirror.height);
@@ -608,6 +616,7 @@ export class Fireworks3DEngine {
     mirrored.scale.y = 1;
     pyro.emberMesh.visible = true;
     this.ground.deck.visible = true;
+    this.ground.reticle.visible = retVis;
     world.setMirroring(false);
     uPx.value = px;
     uRes.value.set(this.pixels.w, this.pixels.h);
@@ -625,7 +634,7 @@ export class Fireworks3DEngine {
     this.avg = lerp(this.avg ?? 0.016, dt, 0.04);
     this.settle = (this.settle ?? 90) - 1;
     if (this.settle > 0) return;
-    if (this.avg > 0.028 && this.quality > 0.78) this.quality = Math.max(0.78, this.quality - 0.11);
+    if (this.avg > 0.028 && this.quality > 0.88) this.quality = Math.max(0.88, this.quality - 0.11);
     else if (this.avg < 0.017 && this.quality < 1) this.quality = Math.min(1, this.quality + 0.11);
     else return;
     this.settle = 120;
