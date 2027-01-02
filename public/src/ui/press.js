@@ -41,8 +41,8 @@ class ForceSensor {
 }
 
 export class PressController {
-  constructor({ surface, igniteButton, engine, audio, onBellPull, onBellRelease }) {
-    Object.assign(this, { surface, igniteButton, engine, audio, onBellPull, onBellRelease });
+  constructor({ surface, igniteButton, engine, audio, game, onBellPull, onBellRelease }) {
+    Object.assign(this, { surface, igniteButton, engine, audio, game, onBellPull, onBellRelease });
     this.sensor = new ForceSensor();
     this.active = new Map();
     this.combo = 0;
@@ -82,6 +82,11 @@ export class PressController {
     if (!fromButton && this.engine.bell.hitTest(ndc, this.engine.camera)) {
       this.active.set(e.pointerId, { bell: true, since: performance.now(), pressure: e.pressure, type: e.pointerType });
       navigator.vibrate?.(8);
+      return;
+    }
+    if (!fromButton && this.game?.tryHit(p, 13)) {
+      navigator.vibrate?.(16);
+      this.active.set(e.pointerId, { swipeOnly: true, x: e.clientX, y: e.clientY });
       return;
     }
     const pan = Math.max(-0.8, Math.min(0.8, (e.clientX / innerWidth) * 2 - 1));
@@ -137,12 +142,19 @@ export class PressController {
     }
     entry.pressure = e.pressure;
     if (entry.bell || entry.fromButton) return;
+    const { p } = this.engine.worldPoint(e.clientX, e.clientY);
+    if (this.game?.tryHit(p, 12)) {
+      navigator.vibrate?.(12);
+      entry.x = e.clientX;
+      entry.y = e.clientY;
+      return;
+    }
+    if (entry.swipeOnly) return;
     if (Math.hypot(e.clientX - entry.x, e.clientY - entry.y) < SWIPE_STEP) return;
     // Swiping paints a string of smaller shells along the finger's path.
     if (!entry.press.released) this._release(entry);
     entry.x = e.clientX;
     entry.y = e.clientY;
-    const { p } = this.engine.worldPoint(e.clientX, e.clientY);
     const shot = this.engine.press(p);
     shot.power = 0.24;
     shot.released = true;
@@ -150,7 +162,7 @@ export class PressController {
 
   _tick() {
     for (const entry of this.active.values()) {
-      if (entry.orbit) continue;
+      if (entry.orbit || entry.swipeOnly) continue;
       if (entry.bell) {
         entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01((performance.now() - entry.since) / 900));
         this.onBellPull(entry.power);
@@ -187,6 +199,6 @@ export class PressController {
     if (!entry) return;
     this.active.delete(e.pointerId);
     if (entry.bell) this.onBellRelease(entry.power ?? 0.3);
-    else if (!entry.orbit && !entry.press.released) this._release(entry);
+    else if (!entry.orbit && !entry.swipeOnly && !entry.press.released) this._release(entry);
   }
 }

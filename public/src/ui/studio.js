@@ -1,58 +1,26 @@
-/** Pyro Studio: skyline, preset, shell rotation, physics sliders and sky wishes. */
+/** Pyro Studio: preset, shell rotation, physics sliders and sky wishes. */
 
 export class PyroStudio {
-  constructor({ contract, engine, audio, onWish }) {
+  constructor({ contract, engine, audio, scenes, onWish }) {
     this.contract = contract;
     this.engine = engine;
     this.audio = audio;
+    this.scenes = scenes;
     this.onWish = onWish;
 
     this.activePresetId = contract.blessing_presets[0].id;
-    this.activeSkylineId = contract.blessing_presets[0].skyline_id || "victoria_harbour";
     this.activeShellIds = new Set(contract.blessing_presets[0].shells);
     this.presetButtons = new Map();
-    this.skylineButtons = new Map();
     this.shellButtons = new Map();
   }
 
   mount() {
-    this._renderSkylines();
     this._renderPresets();
     this._renderShells();
     this._bindSliders();
     this._bindToggles();
     this._bindWishForm();
-    this.applyPreset(this.activePresetId, { firePreview: false });
-  }
-
-  _renderSkylines() {
-    const grid = document.getElementById("skyline-grid");
-    if (!grid || !this.contract.skylines) return;
-    grid.innerHTML = "";
-    for (const sky of this.contract.skylines) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "shell-chip";
-      btn.innerHTML = `
-        <span class="shell-chip-title">${sky.name_zh}</span>
-        <span class="shell-chip-sub">${sky.desc_zh}</span>
-      `;
-      btn.addEventListener("click", () => {
-        this.setSkyline(sky.id);
-      });
-      grid.appendChild(btn);
-      this.skylineButtons.set(sky.id, btn);
-    }
-  }
-
-  setSkyline(skylineId) {
-    this.activeSkylineId = skylineId;
-    for (const [id, btn] of this.skylineButtons) {
-      const active = id === skylineId;
-      btn.classList.toggle("is-selected", active);
-      btn.setAttribute("aria-pressed", String(active));
-    }
-    this.engine.updateConfig({ skylineId });
+    this.applyPreset(this.activePresetId, { firePreview: false, sceneId: this.scenes.remembered() });
   }
 
   _renderPresets() {
@@ -123,7 +91,7 @@ export class PyroStudio {
     }
   }
 
-  applyPreset(presetId, { firePreview = true } = {}) {
+  applyPreset(presetId, { firePreview = true, sceneId } = {}) {
     const preset =
       this.contract.blessing_presets.find((p) => p.id === presetId) ||
       this.contract.blessing_presets[0];
@@ -133,9 +101,7 @@ export class PyroStudio {
     for (const [id, btn] of this.presetButtons) {
       btn.classList.toggle("is-active", id === preset.id);
     }
-    if (preset.skyline_id) {
-      this.setSkyline(preset.skyline_id);
-    }
+    this.scenes.select(sceneId || preset.scene_id);
     this._syncShellState();
 
     this._setSlider("slider-rate", "val-rate", preset.launch_rate, (v) => `${v.toFixed(2)}×`);

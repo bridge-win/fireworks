@@ -454,6 +454,122 @@
   color: var(--text-muted);
 }
 
+/* Scene picker */
+.scene-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.scene-filters .text-input {
+  flex: none;
+}
+
+.scene-filters .filter-pill {
+  font-size: 12px;
+  padding: 5px 11px;
+}
+
+.scene-filters .filter-pill.is-active {
+  background: var(--surface-2);
+  color: var(--text-primary);
+  border-color: var(--hairline-strong);
+}
+
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+
+.scene-card {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 1px;
+}
+
+.scene-card[hidden] {
+  display: none;
+}
+
+.scene-thumb {
+  position: relative;
+  margin-bottom: 5px;
+}
+
+.scene-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  display: block;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+.scene-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(7, 9, 15, 0.8);
+  border: 1px solid rgba(245, 166, 35, 0.55);
+  color: var(--accent);
+}
+
+.scene-card small {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-card.is-selected img {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.scene-card.is-loading img {
+  opacity: 0.45;
+}
+
+.scene-card b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scene-card span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.scene-credit {
+  margin: 0;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.scene-credit a {
+  color: inherit;
+}
+
 /* Sliders */
 .slider-row {
   display: flex;
@@ -1069,6 +1185,131 @@ input[type="range"] {
 
 .stage-hint.is-hidden {
   opacity: 0;
+}
+
+/* ===== Blessing Game HUD ===== */
+.game-hud {
+  position: fixed;
+  top: calc(68px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  z-index: 28;
+  width: 214px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: opacity 420ms var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.game-hud[hidden] {
+  display: none;
+}
+
+.is-zone .game-hud {
+  border-color: rgba(245, 166, 35, 0.78);
+  box-shadow: 0 0 24px rgba(245, 166, 35, 0.25);
+}
+
+.game-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.game-rank {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.game-score {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.game-mult {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.game-mult.is-hot {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.game-zone-bar {
+  appearance: none;
+  position: relative;
+  height: 24px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
+  overflow: hidden;
+  padding: 0 10px;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-zone-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(245, 166, 35, 0.35), rgba(245, 166, 35, 0.72));
+  transition: width 180ms var(--ease-out);
+}
+
+.game-zone-label {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-shadow: 0 1px 4px rgba(7, 9, 15, 0.85);
+}
+
+.game-zone-bar.is-ready {
+  cursor: pointer;
+  border-color: var(--accent);
+}
+
+.game-zone-bar.is-ready .game-zone-fill,
+.game-zone-bar.is-active .game-zone-fill {
+  background: linear-gradient(90deg, #F5A623, #FFD166);
+}
+
+.game-zone-bar.is-ready .game-zone-label,
+.game-zone-bar.is-active .game-zone-label {
+  color: var(--accent-ink);
+  text-shadow: none;
+}
+
+.is-idle:not(.is-zone) .game-hud {
+  opacity: 0.35;
+}
+
+@media (max-width: 600px) {
+  .game-hud {
+    top: calc(106px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    width: 192px;
+    padding: 7px 9px;
+  }
 }
 
 /* ===== Idle: everything steps aside for the sky ===== */

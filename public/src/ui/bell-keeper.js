@@ -4,8 +4,8 @@ import { nextRinging, strokeGap } from "../engine/bell-calendar.js";
 const GRACE = 90e3; // still ring if a throttled tab wakes up this late
 
 export class BellKeeper {
-  constructor({ engine, audio, blessings }) {
-    Object.assign(this, { engine, audio, blessings });
+  constructor({ engine, audio, blessings, onStrike }) {
+    Object.assign(this, { engine, audio, blessings, onStrike });
     this.auto = true;
     this.ringing = null;
     this.count = 0;
@@ -75,6 +75,7 @@ export class BellKeeper {
         clearTimeout(this.reset);
         this.reset = setTimeout(() => { if (!this.ringing) this._idleText(); }, 7000);
       }
+      this.onStrike?.(power);
       if (power > 0.8 && this.engine.time > this.engine.quietUntil) this.engine.writeSky([wish]);
     });
   }

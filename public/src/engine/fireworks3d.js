@@ -21,10 +21,11 @@ export const TIERS = [
 export const tierOf = (power) => TIERS.findLast((t) => power >= t.min);
 
 export class Fireworks3DEngine {
-  constructor({ container, contract, audio, onNowPlaying }) {
+  constructor({ container, contract, audio, onNowPlaying, onSceneError }) {
     this.container = container;
     this.audio = audio;
     this.onNowPlaying = onNowPlaying;
+    this.onSceneError = onSceneError;
     this.shells = new Map(contract.shells.map((s) => [s.id, s]));
     this.blessings = contract.blessing_messages;
     this.config = {
@@ -37,7 +38,12 @@ export class Fireworks3DEngine {
     this.quality = 1;
     this.time = 0;
     this.slow = 0;
+    this.hitstop = 0;
+    this.zoneActive = false;
     this.shake = 0;
+    this.kickX = 0;
+    this.kickY = 0;
+    this.game = null;
     this.events = [];
     this.flashes = Array.from({ length: FLASHES }, () => ({ t: -99, x: 0, y: -999, z: 0, c: [0, 0, 0], decay: 5 }));
     this.presses = new Set();
@@ -65,7 +71,7 @@ export class Fireworks3DEngine {
     this.pyro = new PyroSystem(this.mobile
       ? { stars: 9000, trails: 1900, embers: 34, smoke: 70 }
       : { stars: 18000, trails: 4200, embers: 52, smoke: 130 });
-    this.world = new NightWorld(this.pyro.uniforms);
+    this.world = new NightWorld(this.pyro.uniforms, { onError: this.onSceneError });
     this.post = new HdrPipeline(this.renderer);
     this.mirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     this.world.uniforms.uMirror.value = this.mirror.texture;
@@ -103,6 +109,7 @@ export class Fireworks3DEngine {
     const tilt = Math.atan((this.lookY - 7) / this.dist), half = (this.camera.fov * Math.PI) / 360;
     this.top = 7 + this.dist * Math.tan(tilt + half);
     this.halfW = this.dist * Math.tan(half) * this.aspect;
+    this.world.fit(Math.atan(Math.tan(half) * this.aspect));
     this.pyro.uniforms.uPx.value = ph / (2 * Math.tan(half));
     this.pyro.uniforms.uRes.value.set(pw, ph);
     this.bell.layout(this.camera, this.aspect, h);
@@ -116,8 +123,12 @@ export class Fireworks3DEngine {
 
   updateConfig(partial) {
     Object.assign(this.config, partial);
-    if (partial.skylineId) this.world?.setSkyline(partial.skylineId);
     if (partial.activeShellIds) this.rotation = 0;
+  }
+
+  /** Resolves true once the photo of the place is ready to show. */
+  setScene(scene) {
+    return this.world?.setScene(scene);
   }
 
   // ---- timing ----
@@ -198,8 +209,15 @@ export class Fireworks3DEngine {
     this._smoke(p, R * 0.8, 0.2 + power * 0.1, this.time + 0.05);
     this.audio.burst({ ...this._acoustics(p), power, near });
     if (config.crackleIntensity > 0.45 && power > 0.6) this._after(1.1, () => this.audio.effect("crackle", { ...this._acoustics(p), near, gain: 0.55 }));
-    if (near && !config.calmMode) this.shake = Math.max(this.shake, power * power * 1.9);
+    if (near && !config.calmMode) {
+      this.shake = Math.max(this.shake, power * power * 1.9);
+      const nx = clamp(p.x / Math.max(1, this.halfW), -1, 1);
+      this.kickX = clamp(this.kickX - nx * power * 1.4, -2.5, 2.5);
+      this.kickY = clamp(this.kickY - power * 1.2, -2.2, 2.2);
+      if (power >= 0.72) this.hitstop = Math.max(this.hitstop, 0.038);
+    }
     if (echo && near && power >= 0.64) this._echo(p, R, pal, power);
+    if (echo) this.game?.onBurst(p, power, near);
     if (announce) this.onNowPlaying?.(def);
   }
 
@@ -250,6 +268,7 @@ export class Fireworks3DEngine {
   /** Finger down: the shell leaves the mortar in this very frame and heads for the finger. */
   press(target, shellId = this.nextShell()) {
     const ascent = lerp(0.42, 0.68, clamp(target.y / this.top, 0, 1));
+    if (this.world.isSolid(new THREE.Vector3().copy(target).sub(this.camera.position))) this.world.bringToFront(3.5);
     const press = { target, shellId, power: 0.12, arrive: this.time + ascent, released: false, sparkAt: 0 };
     this._ascend(target, { duration: ascent, power: 0.45, near: true, whistle: 0.7, color: "#FFE0A0" });
     const col = hdr("#FFD890");
@@ -307,6 +326,7 @@ export class Fireworks3DEngine {
       });
     });
     this.quietUntil = this.time + 6.4; // keep the sky behind the words calm
+    this.world.bringToFront(8.5); // and the words readable
   }
 
   /** Rapid volley across the whole river, preceded by sky text when `rows` is given. */
@@ -373,7 +393,11 @@ export class Fireworks3DEngine {
     this._adapt((now - this.last) / 1000);
     this.last = now;
     this.slow = Math.max(0, this.slow - real / 0.9);
-    const dt = real * lerp(1, 0.3, Math.sin(Math.min(1, this.slow * 1.6) * Math.PI * 0.5));
+    let dt = real * (this.zoneActive ? 0.42 : lerp(1, 0.3, Math.sin(Math.min(1, this.slow * 1.6) * Math.PI * 0.5)));
+    if (this.hitstop > 0) {
+      this.hitstop = Math.max(0, this.hitstop - real);
+      dt = real * 0.08;
+    }
     this.time += dt;
 
     if (this.events.length) {
@@ -385,6 +409,7 @@ export class Fireworks3DEngine {
     }
     this._updatePresses();
     this._direct();
+    this.game?.update(dt, real);
     if (this.time > REBASE) this._rebase();
 
     const { uniforms } = this.pyro, flashSum = [0, 0, 0];
@@ -396,6 +421,7 @@ export class Fireworks3DEngine {
       uniforms.uFlashCol.value[i].set(f.c[0] * k, f.c[1] * k, f.c[2] * k);
       f.c.forEach((v, j) => { flashSum[j] += v * k; });
     });
+    this.world.update(real);
     this.pyro.flush();
     this.bell.update(real, flashSum);
     this._moveCamera(real);
@@ -416,12 +442,15 @@ export class Fireworks3DEngine {
   _moveCamera(dt) {
     const sway = this.config.calmMode ? 0 : this.config.orbitTour ? Math.sin(performance.now() * 0.00016) * 0.5 : Math.sin(performance.now() * 0.00007) * 0.07;
     const ease = 1 - Math.exp(-dt * 4);
-    this.yaw += (clamp(this.targetYaw + sway, -0.72, 0.72) - this.yaw) * ease;
+    this.yaw += (clamp(this.targetYaw + sway, -this.world.yawLimit, this.world.yawLimit) - this.yaw) * ease;
     this.pitch += (this.targetPitch - this.pitch) * ease;
     this.shake *= Math.exp(-dt * 5.5);
+    const kickDecay = Math.exp(-dt * 9.5);
+    this.kickX *= kickDecay;
+    this.kickY *= kickDecay;
     const j = this.shake, t = performance.now() * 0.001;
-    this.camera.position.set(Math.sin(this.yaw) * this.dist + Math.sin(t * 71) * j * 0.6, 7 + this.pitch * 30 + Math.sin(t * 83) * j * 0.6, Math.cos(this.yaw) * this.dist);
-    this.camera.lookAt(Math.sin(t * 59) * j * 0.5, this.lookY + Math.sin(t * 67) * j * 0.6, 0);
+    this.camera.position.set(Math.sin(this.yaw) * this.dist + Math.sin(t * 71) * j * 0.6 + this.kickX, 7 + this.pitch * 30 + Math.sin(t * 83) * j * 0.6 + this.kickY, Math.cos(this.yaw) * this.dist);
+    this.camera.lookAt(Math.sin(t * 59) * j * 0.5 + this.kickX * 0.4, this.lookY + Math.sin(t * 67) * j * 0.6 + this.kickY * 0.5, 0);
     this.camera.updateMatrixWorld();
   }
 
@@ -430,7 +459,8 @@ export class Fireworks3DEngine {
     const px = uPx.value;
     // Pass 1: the world flipped about the waterline, at quarter resolution.
     mirrored.scale.y = -1;
-    bell.group.visible = world.water.visible = pyro.emberMesh.visible = false;
+    bell.group.visible = pyro.emberMesh.visible = false;
+    world.setMirroring(true);
     uPx.value = px / 4;
     uRes.value.set(this.mirror.width, this.mirror.height);
     renderer.setRenderTarget(this.mirror);
@@ -438,7 +468,8 @@ export class Fireworks3DEngine {
     renderer.render(this.scene, this.camera);
     // Pass 2: the real view into the HDR buffer.
     mirrored.scale.y = 1;
-    bell.group.visible = world.water.visible = pyro.emberMesh.visible = true;
+    bell.group.visible = pyro.emberMesh.visible = true;
+    world.setMirroring(false);
     uPx.value = px;
     uRes.value.set(this.pixels.w, this.pixels.h);
     world.uniforms.uScreen.value.copy(uRes.value);

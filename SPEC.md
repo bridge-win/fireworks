@@ -9,6 +9,7 @@
 6. **Idle = clean**: after 2.6 s without touch or movement, all chrome hides; only the faint ignite button remains.
 7. **Portable assets**: Three.js, audio and photos are self-hosted; no runtime CDN dependency.
 8. **Degradation**: resolution adapts to frame rate; without WebGL2 the stage shows an explanation and the gallery still works.
+9. **Real places only**: every backdrop in `scenes` is a credited photograph, only cropped and resized; no generated buildings. Fireworks burst behind its real skyline and reflect only in its real water. Sky text and shells tapped onto a building come to the front so they stay visible. Visitors pick a scene from the 换景 list (region filter, search); the choice is remembered and `?scene=<id>` links to it.
 
 ## Engine model
 Stars are stateless GPU instances: linear drag + gravity solved in closed form in the vertex shader, so multi-break shells are scheduled at launch and the CPU does no per-particle work. One simulation clock drives picture and sound (slow motion affects both).

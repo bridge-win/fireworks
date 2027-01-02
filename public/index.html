@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>fireworks.xvis.cc — 点亮 2027 · 3D 祈福烟花与全球实景</title>
+  <title>星焰祈福 — 点亮 2027 · 3D 祈福烟花与永乐大钟</title>
   <meta name="description" content="在 3D 夜空亲手点燃 28 种世界名品烟花，按得越重绽放越大；敲响永乐大钟祈福，再看全球跨年烟花实景。" />
   <meta name="theme-color" content="#07090F" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F5A623' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v4M12 18v4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M2 12h4M18 12h4M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9'/%3E%3C/svg%3E" />
@@ -25,7 +25,7 @@
           </svg>
         </div>
         <div class="brand-title">
-          <span class="brand-domain">fireworks.xvis.cc</span>
+          <span class="brand-domain">星焰祈福</span>
           <span class="brand-sub">点亮 2027 · 城市祈福</span>
         </div>
       </div>
@@ -56,6 +56,20 @@
         </div>
 
 
+        <button type="button" class="icon-btn" id="btn-game" aria-pressed="true" title="开关祈福连爆玩法">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span>祈福玩法</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-scenes" aria-pressed="false" aria-controls="scene-drawer" title="换景：从全球实景中选择">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>
+          </svg>
+          <span>换景</span>
+        </button>
+
         <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="开关烟花音效 (M)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -81,11 +95,22 @@
     <main id="panel-stage" class="tab-panel stage-panel is-active" role="tabpanel">
       <div id="fireworks-canvas-wrap" aria-label="3D 夜空：按下即升空，按得越久越重，烟花越大"></div>
 
+      <div class="game-hud" id="game-hud" aria-label="祈福连爆进度">
+        <div class="game-row">
+          <span class="game-rank" id="game-rank">点灯人</span>
+          <span class="game-score tabular" id="game-score">0</span>
+          <span class="game-mult tabular" id="game-mult">最高 0</span>
+        </div>
+        <button type="button" class="game-zone-bar" id="btn-zone" title="满100%后撞大钟或点击开启福运时刻">
+          <span class="game-zone-fill" id="game-zone-fill"></span>
+          <span class="game-zone-label tabular" id="game-zone-label">钟鸣充能 0%</span>
+        </button>
+      </div>
       <div class="now-playing" id="now-playing" role="status" aria-live="off"><b></b><span></span></div>
       <div class="bell-label" id="bell-label" role="status" aria-live="polite"><b></b><span class="tabular"></span></div>
       <div class="combo tabular" id="combo" aria-hidden="true"></div>
       <div class="wish-toast" id="wish-toast" role="status" aria-live="polite"></div>
-      <div class="stage-hint" id="stage-hint">按下夜空即刻升空 · 按住蓄力更大 · 滑动连放</div>
+      <div class="stage-hint" id="stage-hint">点划夜空星弹连爆 · 按住蓄力放大烟花 · 撞大钟引福运</div>
 
       <div class="stage-dock">
         <button type="button" class="dock-btn" id="btn-salvo">齐射</button>
@@ -95,6 +120,23 @@
         </button>
         <button type="button" class="dock-btn" id="btn-quick-wish">许愿</button>
       </div>
+
+      <!-- Scene picker: real places -->
+      <aside class="studio-drawer is-collapsed" id="scene-drawer" aria-label="换景：选择全球祈福实景">
+        <div class="studio-header">
+          <h2 class="studio-title">换景 · 全球祈福实景</h2>
+          <button type="button" class="icon-btn" id="btn-close-scenes" aria-label="收起换景列表">收起</button>
+        </div>
+        <div class="scene-filters">
+          <input type="search" id="scene-search" class="text-input" placeholder="搜索城市或地标" aria-label="搜索实景" />
+          <div class="filter-pills" id="scene-regions"></div>
+        </div>
+        <div class="studio-body">
+          <div class="scene-grid" id="scene-grid"></div>
+          <p class="state-desc" id="scene-empty" hidden>没有匹配的实景，换个城市试试。</p>
+        </div>
+        <p class="scene-credit" id="scene-credit"></p>
+      </aside>
 
       <!-- Collapsible Right Floating Glass Pyro Studio Drawer -->
       <aside class="studio-drawer is-collapsed" id="studio-drawer" aria-label="烟花工坊与参数调节">
@@ -122,20 +164,11 @@
             </form>
           </section>
 
-          <!-- 4 World 3D Skylines -->
-          <section class="studio-section">
-            <div class="section-label">
-              <span>3D 世界地标天际线</span>
-              <span class="section-sub">实时切换场景</span>
-            </div>
-            <div class="shell-grid" id="skyline-grid"></div>
-          </section>
-
           <!-- Presets -->
           <section class="studio-section">
             <div class="section-label">
               <span>全球盛典与 2027 祈福主题</span>
-              <span class="section-sub">联动地标与配色</span>
+              <span class="section-sub">联动实景与配色</span>
             </div>
             <div class="preset-list" id="preset-list"></div>
           </section>

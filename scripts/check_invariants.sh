@@ -18,17 +18,26 @@ assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/cont
 
 assert len(data["shells"]) >= 28, f"Expected at least 28 shells, got {len(data['shells'])}"
 assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
-assert len(data["skylines"]) == 4, f"Expected 4 skylines, got {len(data['skylines'])}"
+assert len(data["scenes"]) >= 24, f"Expected at least 24 scenes, got {len(data['scenes'])}"
 assert len(data["gallery"]) >= 20, f"Expected at least 20 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
 preset_ids = {p["id"] for p in data["blessing_presets"]}
-skyline_ids = {k["id"] for k in data["skylines"]}
+scene_ids = {s["id"] for s in data["scenes"]}
+assert len(scene_ids) == len(data["scenes"]), "Duplicate scene id"
 
 for p in data["blessing_presets"]:
-    assert p["skyline_id"] in skyline_ids, f"Unknown skyline_id {p['skyline_id']} in preset {p['id']}"
+    assert p["scene_id"] in scene_ids, f"Unknown scene_id {p['scene_id']} in preset {p['id']}"
     for sid in p["shells"]:
         assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
+
+for s in data["scenes"]:
+    assert s["credit"] and s["source_url"].startswith("https://"), f"Scene {s['id']} lacks a photo credit"
+    assert 0 < s["horizon"] < 1 and 0 <= s["focus"] <= 1 and 0 < s["gain"] <= 1.2, f"Scene {s['id']} is badly calibrated"
+    for key in ("image_url", "mask_url", "thumb_url"):
+        assert (pathlib.Path("public") / s[key]).is_file(), f"Missing {s[key]}"
+stray = {f.name for f in pathlib.Path("public/scenes").iterdir()} - {pathlib.Path(s[k]).name for s in data["scenes"] for k in ("image_url", "mask_url", "thumb_url")}
+assert not stray, f"Unused scene files: {sorted(stray)}"
 
 for g in data["gallery"]:
     if g["category"] == "photo":
@@ -43,7 +52,7 @@ designs = pathlib.Path("public/src/engine/shells.js").read_text(encoding="utf-8"
 for sid in shell_ids:
     assert f"\n  {sid}(b) {{" in designs, f"Shell {sid} has no 3D design"
 
-print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(skyline_ids)} skylines, {len(data['gallery'])} gallery).")
+print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(scene_ids)} real scenes, {len(data['gallery'])} gallery).")
 
 def rel_lum(hex_str):
     h = hex_str.lstrip("#")
@@ -122,6 +131,7 @@ for f in \
   public/audio/boom1.mp3 \
   public/src/ui/studio.js \
   public/src/ui/gallery.js \
+  public/src/ui/scenes.js \
   public/data/contract.json \
   public/_headers \
   wrangler.toml \

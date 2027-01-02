@@ -21,6 +21,41 @@
     "岁岁长安",
     "前程似锦"
   ],
+  "bell_schedule": {
+    "daily_ceremonies": [
+      { "hour": 6, "label_zh": "卯时晨钟", "strikes": 3, "blessing_zh": "破夜迎晓 · 平安顺遂开启新的一天" },
+      { "hour": 12, "label_zh": "午时午钟", "strikes": 3, "blessing_zh": "正午阳明 · 光明磊落万事亨通" },
+      { "hour": 18, "label_zh": "酉时暮钟", "strikes": 3, "blessing_zh": "暮色安宁 · 卸下疲惫阖家安康" },
+      { "hour": 23, "label_zh": "子初岁钟", "strikes": 3, "blessing_zh": "静夜祈福 · 辞旧迎新烦恼尽消" },
+      { "hour": 0, "label_zh": "子夜鸣钟", "strikes": 3, "blessing_zh": "新日启泰 · 福禄寿三响圆满吉祥" }
+    ],
+    "solar_terms_2027": [
+      { "date": "01-05", "name_zh": "小寒", "blessing_zh": "小寒纳福 · 岁暮温暖安康" },
+      { "date": "01-20", "name_zh": "大寒", "blessing_zh": "大寒迎春 · 静待万象更新" },
+      { "date": "02-04", "name_zh": "立春", "blessing_zh": "立春启新 · 生机勃勃好运来" },
+      { "date": "02-19", "name_zh": "雨水", "blessing_zh": "雨水润心 · 诸事顺意滋长" },
+      { "date": "03-06", "name_zh": "惊蛰", "blessing_zh": "惊蛰焕新 · 振奋前行破万难" },
+      { "date": "03-21", "name_zh": "春分", "blessing_zh": "春分和合 · 阴阳平衡皆顺遂" },
+      { "date": "04-05", "name_zh": "清明", "blessing_zh": "清明澄明 · 心念通达家宅安" },
+      { "date": "04-20", "name_zh": "谷雨", "blessing_zh": "谷雨丰年 · 耕耘有得喜讯来" },
+      { "date": "05-06", "name_zh": "立夏", "blessing_zh": "立夏繁茂 · 万物向阳福气旺" },
+      { "date": "05-21", "name_zh": "小满", "blessing_zh": "小满胜万全 · 知足常乐好运长" },
+      { "date": "06-06", "name_zh": "芒种", "blessing_zh": "芒种收获 · 愿每一份付出有回报" },
+      { "date": "06-21", "name_zh": "夏至", "blessing_zh": "夏至光明 · 心怀暖阳前路坦荡" },
+      { "date": "07-07", "name_zh": "小暑", "blessing_zh": "小暑清心 · 炎夏平顺诸事安" },
+      { "date": "07-23", "name_zh": "大暑", "blessing_zh": "大暑纳凉 · 身心舒泰无忧扰" },
+      { "date": "08-08", "name_zh": "立秋", "blessing_zh": "立秋硕果 · 事业顺遂丰收至" },
+      { "date": "08-23", "name_zh": "处暑", "blessing_zh": "处暑清朗 · 烦恼消散福满庭" },
+      { "date": "09-08", "name_zh": "白露", "blessing_zh": "白露为霜 · 珍重康宁常相伴" },
+      { "date": "09-23", "name_zh": "秋分", "blessing_zh": "秋分圆满 · 团圆喜乐岁岁安" },
+      { "date": "10-08", "name_zh": "寒露", "blessing_zh": "寒露暖心 · 岁月静好家道兴" },
+      { "date": "10-23", "name_zh": "霜降", "blessing_zh": "霜降添衣 · 祥瑞常护身边人" },
+      { "date": "11-07", "name_zh": "立冬", "blessing_zh": "立冬藏福 · 蓄势聚财阖家欢" },
+      { "date": "11-22", "name_zh": "小雪", "blessing_zh": "小雪呈瑞 · 愿来日清欢常在" },
+      { "date": "12-07", "name_zh": "大雪", "blessing_zh": "大雪丰兆 · 吉祥如意护平安" },
+      { "date": "12-22", "name_zh": "冬至", "blessing_zh": "冬至阳生 · 时来运转迎新禧" }
+    ]
+  },
   "design_tokens": {
     "surface_0": "#07090F",
     "surface_1": "#171F30",
@@ -35,27 +70,37 @@
     "min_text_contrast": 4.5,
     "min_surface_ratio": 1.12
   },
-  "skylines": [
-    {
-      "id": "victoria_harbour",
-      "name_zh": "维港摩天都会",
-      "desc_zh": "滨水现代高楼群与璀璨窗灯"
-    },
-    {
-      "id": "sydney_harbour",
-      "name_zh": "悉尼海港大桥",
-      "desc_zh": "3D 钢拱大桥与歌剧院帆影"
-    },
-    {
-      "id": "dubai_burj",
-      "name_zh": "迪拜哈利法塔",
-      "desc_zh": "直刺云霄的阶梯尖塔天际线"
-    },
-    {
-      "id": "liuyang_river",
-      "name_zh": "浏阳江畔山影",
-      "desc_zh": "远山叠翠、临水飞檐与古桥"
-    }
+  "scenes": [
+    {"id": "victoria_harbour", "city_zh": "香港", "city_en": "Hong Kong", "country_zh": "中国", "region_zh": "中国", "name_zh": "维多利亚港", "name_en": "Victoria Harbour", "desc_zh": "天星小轮驶过中环灯火，贺岁烟花的经典海面", "image_url": "scenes/victoria_harbour.webp", "mask_url": "scenes/victoria_harbour-mask.webp", "thumb_url": "scenes/victoria_harbour-thumb.webp", "horizon": 0.685, "focus": 0.55, "gain": 0.85, "water": true, "behind": false, "credit": "Wilson Hui · CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Skyline_at_Night_-_Star_Ferry_-_Flickr_-_Wilson_Hui.jpg"},
+    {"id": "shanghai", "city_zh": "上海", "city_en": "Shanghai", "country_zh": "中国", "region_zh": "中国", "name_zh": "外滩望陆家嘴", "name_en": "Lujiazui from the Bund", "desc_zh": "东方明珠与上海中心隔江相望", "image_url": "scenes/shanghai.webp", "mask_url": "scenes/shanghai-mask.webp", "thumb_url": "scenes/shanghai-thumb.webp", "horizon": 0.78, "focus": 0.5, "gain": 0.9, "water": true, "behind": true, "credit": "そらみみ (Soramimi) · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Huangpujiang_River_and_Lujiazui_Area_at_night_20150913-10.jpg"},
+    {"id": "beijing", "city_zh": "北京", "city_en": "Beijing", "country_zh": "中国", "region_zh": "中国", "name_zh": "故宫角楼", "name_en": "Forbidden City corner tower", "desc_zh": "筒子河倒映角楼与星空", "image_url": "scenes/beijing.webp", "mask_url": "scenes/beijing-mask.webp", "thumb_url": "scenes/beijing-thumb.webp", "horizon": 0.7, "focus": 0.5, "gain": 0.55, "water": true, "behind": true, "credit": "Morio · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:North-eastern_corner_tower_(Forbidden_City)_2016_March.jpg"},
+    {"id": "xian", "city_zh": "西安", "city_en": "Xi'an", "country_zh": "中国", "region_zh": "中国", "name_zh": "永宁门城墙", "name_en": "Yongning Gate", "desc_zh": "城墙南门灯火，古都迎新之地", "image_url": "scenes/xian.webp", "mask_url": "scenes/xian-mask.webp", "thumb_url": "scenes/xian-thumb.webp", "horizon": 0.61, "focus": 0.52, "gain": 0.8, "water": false, "behind": true, "credit": "源義信 · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:2023-10-10_Yung-ning_Gate_(%E6%B0%B8%E5%AF%A7%E9%96%80)_of_Hsi-an_(%E8%A5%BF%E5%AE%89)_03.jpg"},
+    {"id": "lhasa", "city_zh": "拉萨", "city_en": "Lhasa", "country_zh": "中国", "region_zh": "中国", "name_zh": "布达拉宫", "name_en": "Potala Palace", "desc_zh": "雪域圣殿与龙王潭倒影", "image_url": "scenes/lhasa.webp", "mask_url": "scenes/lhasa-mask.webp", "thumb_url": "scenes/lhasa-thumb.webp", "horizon": 0.55, "focus": 0.4, "gain": 0.8, "water": true, "behind": true, "credit": "Haogang0325 · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Potala_Palace_in_Lights.jpg"},
+    {"id": "changsha", "city_zh": "长沙", "city_en": "Changsha", "country_zh": "中国", "region_zh": "中国", "name_zh": "湘江夜色", "name_en": "Xiang River", "desc_zh": "花炮之乡浏阳所属的江城", "image_url": "scenes/changsha.webp", "mask_url": "scenes/changsha-mask.webp", "thumb_url": "scenes/changsha-thumb.webp", "horizon": 0.555, "focus": 0.55, "gain": 0.85, "water": true, "behind": false, "credit": "Qa003qa003 · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Changsha_20170715_200342.jpg"},
+    {"id": "tokyo", "city_zh": "东京", "city_en": "Tokyo", "country_zh": "日本", "region_zh": "亚洲", "name_zh": "东京塔", "name_en": "Tokyo Tower", "desc_zh": "都心灯海中的红色铁塔", "image_url": "scenes/tokyo.webp", "mask_url": "scenes/tokyo-mask.webp", "thumb_url": "scenes/tokyo-thumb.webp", "horizon": 0.49, "focus": 0.62, "gain": 0.85, "water": false, "behind": true, "credit": "David Kernan · CC BY 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Minato_City,_Tokyo,_Japan_(Night).jpg"},
+    {"id": "kyoto", "city_zh": "京都", "city_en": "Kyoto", "country_zh": "日本", "region_zh": "亚洲", "name_zh": "清水寺", "name_en": "Kiyomizu-dera", "desc_zh": "千年古寺、三重塔与京都灯火", "image_url": "scenes/kyoto.webp", "mask_url": "scenes/kyoto-mask.webp", "thumb_url": "scenes/kyoto-thumb.webp", "horizon": 0.47, "focus": 0.52, "gain": 0.8, "water": false, "behind": true, "credit": "Martin Falbisoner · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-06.jpg"},
+    {"id": "hangzhou", "city_zh": "杭州", "city_en": "Hangzhou", "country_zh": "中国", "region_zh": "中国", "name_zh": "西湖宝石山", "name_en": "West Lake", "desc_zh": "保俶塔与白堤灯影倒映湖心", "image_url": "scenes/hangzhou.webp", "mask_url": "scenes/hangzhou-mask.webp", "thumb_url": "scenes/hangzhou-thumb.webp", "horizon": 0.55, "focus": 0.6, "gain": 0.85, "water": true, "behind": true, "credit": "Morio · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:West_Lake_and_White_Pagoda_(Hangzhou)_night_2_2016_January.jpg"},
+    {"id": "taipei", "city_zh": "台北", "city_en": "Taipei", "country_zh": "中国", "region_zh": "中国", "name_zh": "台北101", "name_en": "Taipei 101", "desc_zh": "跨年烟花地标与盆地灯海", "image_url": "scenes/taipei.webp", "mask_url": "scenes/taipei-mask.webp", "thumb_url": "scenes/taipei-thumb.webp", "horizon": 0.4, "focus": 0.5, "gain": 0.8, "water": false, "behind": true, "credit": "xiangyang17 · CC BY-SA 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Taipei_Night_Skyline_from_Hongludi_20240113.jpg"},
+    {"id": "fuji", "city_zh": "富士山", "city_en": "Mount Fuji", "country_zh": "日本", "region_zh": "亚洲", "name_zh": "田贯湖逆富士", "name_en": "Lake Tanuki", "desc_zh": "星空下的富士山与湖中倒影", "image_url": "scenes/fuji.webp", "mask_url": "scenes/fuji-mask.webp", "thumb_url": "scenes/fuji-thumb.webp", "horizon": 0.66, "focus": 0.47, "gain": 1.0, "water": true, "behind": true, "credit": "Alpsdake · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Laku_Tanuki_(at_night).jpg"},
+    {"id": "seoul", "city_zh": "首尔", "city_en": "Seoul", "country_zh": "韩国", "region_zh": "亚洲", "name_zh": "景福宫光化门", "name_en": "Gyeongbokgung", "desc_zh": "宫门与石墙的蓝调时刻", "image_url": "scenes/seoul.webp", "mask_url": "scenes/seoul-mask.webp", "thumb_url": "scenes/seoul-thumb.webp", "horizon": 0.85, "focus": 0.45, "gain": 0.55, "water": false, "behind": true, "credit": "Lunisaa · CC BY 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Gyeongbokgung_Palace_at_Night.jpg"},
+    {"id": "singapore", "city_zh": "新加坡", "city_en": "Singapore", "country_zh": "新加坡", "region_zh": "亚洲", "name_zh": "滨海湾", "name_en": "Marina Bay", "desc_zh": "跨年倒数的海湾天际线", "image_url": "scenes/singapore.webp", "mask_url": "scenes/singapore-mask.webp", "thumb_url": "scenes/singapore-thumb.webp", "horizon": 0.755, "focus": 0.5, "gain": 0.9, "water": true, "behind": false, "credit": "Dietmar Rabich · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Singapore_(SG),_Marina_Bay,_Night_View_--_2019_--_4682.jpg"},
+    {"id": "bangkok", "city_zh": "曼谷", "city_en": "Bangkok", "country_zh": "泰国", "region_zh": "亚洲", "name_zh": "郑王庙", "name_en": "Wat Arun", "desc_zh": "湄南河畔的黎明寺", "image_url": "scenes/bangkok.webp", "mask_url": "scenes/bangkok-mask.webp", "thumb_url": "scenes/bangkok-thumb.webp", "horizon": 0.64, "focus": 0.53, "gain": 0.85, "water": true, "behind": true, "credit": "Radek Kucharski · CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Wat_Arun_2023.jpg"},
+    {"id": "yangon", "city_zh": "仰光", "city_en": "Yangon", "country_zh": "缅甸", "region_zh": "亚洲", "name_zh": "大金塔", "name_en": "Shwedagon Pagoda", "desc_zh": "供奉佛发的金色佛塔", "image_url": "scenes/yangon.webp", "mask_url": "scenes/yangon-mask.webp", "thumb_url": "scenes/yangon-thumb.webp", "horizon": 0.78, "focus": 0.58, "gain": 0.8, "water": false, "behind": true, "credit": "Z3144228 · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Shwedagon_Pagoda_at_night_from_the_East_side.jpg"},
+    {"id": "istanbul", "city_zh": "伊斯坦布尔", "city_en": "Istanbul", "country_zh": "土耳其", "region_zh": "中东与非洲", "name_zh": "博斯普鲁斯海峡", "name_en": "Bosphorus", "desc_zh": "朵尔玛巴赫切清真寺临海灯火", "image_url": "scenes/istanbul.webp", "mask_url": "scenes/istanbul-mask.webp", "thumb_url": "scenes/istanbul-thumb.webp", "horizon": 0.625, "focus": 0.42, "gain": 0.85, "water": true, "behind": true, "credit": "Ninara · CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Bosphorus_Dinner_Cruise_(52126317394).jpg"},
+    {"id": "paris", "city_zh": "巴黎", "city_en": "Paris", "country_zh": "法国", "region_zh": "欧洲", "name_zh": "塞纳河与埃菲尔铁塔", "name_en": "Eiffel Tower and the Seine", "desc_zh": "荣军院桥畔的铁塔夜色", "image_url": "scenes/paris.webp", "mask_url": "scenes/paris-mask.webp", "thumb_url": "scenes/paris-thumb.webp", "horizon": 0.71, "focus": 0.42, "gain": 0.75, "water": true, "behind": true, "credit": "Giles Laurent · 灯光设计 Pierre Bideau · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:1007_Eiffel_tower_night_illumination_by_Pierre_Bideau_in_Paris_Photo_by_Giles_Laurent.jpg"},
+    {"id": "amritsar", "city_zh": "阿姆利则", "city_en": "Amritsar", "country_zh": "印度", "region_zh": "亚洲", "name_zh": "金庙", "name_en": "Golden Temple", "desc_zh": "圣池中央的金色圣殿", "image_url": "scenes/amritsar.webp", "mask_url": "scenes/amritsar-mask.webp", "thumb_url": "scenes/amritsar-thumb.webp", "horizon": 0.595, "focus": 0.5, "gain": 0.7, "water": true, "behind": true, "credit": "Rupeshsarkar · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Golden_Temple_-_Amritsar_-_Punjab_-_0002.jpg"},
+    {"id": "london", "city_zh": "伦敦", "city_en": "London", "country_zh": "英国", "region_zh": "欧洲", "name_zh": "泰晤士河塔桥", "name_en": "Tower Bridge", "desc_zh": "跨年之夜的泰晤士河", "image_url": "scenes/london.webp", "mask_url": "scenes/london-mask.webp", "thumb_url": "scenes/london-thumb.webp", "horizon": 0.64, "focus": 0.5, "gain": 0.9, "water": true, "behind": true, "credit": "Helen Ilus · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_night_from_South_Bank.jpg"},
+    {"id": "rome", "city_zh": "罗马", "city_en": "Rome", "country_zh": "意大利", "region_zh": "欧洲", "name_zh": "圣彼得大教堂与台伯河", "name_en": "St Peter's Basilica", "desc_zh": "圣天使桥后的穹顶灯火", "image_url": "scenes/rome.webp", "mask_url": "scenes/rome-mask.webp", "thumb_url": "scenes/rome-thumb.webp", "horizon": 0.62, "focus": 0.65, "gain": 0.85, "water": true, "behind": true, "credit": "Jebulon · CC0", "source_url": "https://commons.wikimedia.org/wiki/File:Saint_Peter's_Basilica,_Sant'Angelo_bridge,_by_night,_Rome,_Italy.jpg"},
+    {"id": "prague", "city_zh": "布拉格", "city_en": "Prague", "country_zh": "捷克", "region_zh": "欧洲", "name_zh": "查理大桥与城堡", "name_en": "Charles Bridge", "desc_zh": "伏尔塔瓦河上的千年古城", "image_url": "scenes/prague.webp", "mask_url": "scenes/prague-mask.webp", "thumb_url": "scenes/prague-thumb.webp", "horizon": 0.6, "focus": 0.45, "gain": 0.9, "water": true, "behind": true, "credit": "Marc-Olivier Giguere · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:Charles_Bridge_at_night_-_Prague_01.jpg"},
+    {"id": "athens", "city_zh": "雅典", "city_en": "Athens", "country_zh": "希腊", "region_zh": "欧洲", "name_zh": "雅典卫城", "name_en": "Acropolis", "desc_zh": "帕特农神庙夜色", "image_url": "scenes/athens.webp", "mask_url": "scenes/athens-mask.webp", "thumb_url": "scenes/athens-thumb.webp", "horizon": 0.7, "focus": 0.52, "gain": 0.8, "water": false, "behind": true, "credit": "George E. Koronaios · CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:The_Acropolis_of_Athens_at_night_on_October_19,_2024.jpg"},
+    {"id": "venice", "city_zh": "威尼斯", "city_en": "Venice", "country_zh": "意大利", "region_zh": "欧洲", "name_zh": "安康圣母教堂", "name_en": "Santa Maria della Salute", "desc_zh": "为祈求平安而建的水上圣堂", "image_url": "scenes/venice.webp", "mask_url": "scenes/venice-mask.webp", "thumb_url": "scenes/venice-thumb.webp", "horizon": 0.625, "focus": 0.5, "gain": 0.85, "water": true, "behind": true, "credit": "Miguel Mendez · CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Salute_at_night_(14023275526).jpg"},
+    {"id": "budapest", "city_zh": "布达佩斯", "city_en": "Budapest", "country_zh": "匈牙利", "region_zh": "欧洲", "name_zh": "国会大厦与多瑙河", "name_en": "Hungarian Parliament", "desc_zh": "多瑙河畔的金色宫殿", "image_url": "scenes/budapest.webp", "mask_url": "scenes/budapest-mask.webp", "thumb_url": "scenes/budapest-thumb.webp", "horizon": 0.59, "focus": 0.52, "gain": 0.65, "water": true, "behind": true, "credit": "Prolete · CC0", "source_url": "https://commons.wikimedia.org/wiki/File:Budapest_parliament_at_night.jpg"},
+    {"id": "dubai", "city_zh": "迪拜", "city_en": "Dubai", "country_zh": "阿联酋", "region_zh": "中东与非洲", "name_zh": "哈利法塔天际线", "name_en": "Burj Khalifa skyline", "desc_zh": "世界最高塔的跨年夜空", "image_url": "scenes/dubai.webp", "mask_url": "scenes/dubai-mask.webp", "thumb_url": "scenes/dubai-thumb.webp", "horizon": 0.69, "focus": 0.6, "gain": 0.9, "water": true, "behind": true, "credit": "Michaelbibin · CC0", "source_url": "https://commons.wikimedia.org/wiki/File:Dubai_skyscrapers_at_night_2011.jpg"},
+    {"id": "newyork", "city_zh": "纽约", "city_en": "New York", "country_zh": "美国", "region_zh": "美洲与大洋洲", "name_zh": "布鲁克林大桥与曼哈顿", "name_en": "Brooklyn Bridge", "desc_zh": "东河暮色与世贸中心一号楼", "image_url": "scenes/newyork.webp", "mask_url": "scenes/newyork-mask.webp", "thumb_url": "scenes/newyork-thumb.webp", "horizon": 0.45, "focus": 0.62, "gain": 0.75, "water": true, "behind": true, "credit": "John Cunniff · CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_Downtown_Manhattan,_and_One_World_Trade_Center,_blue_hour_(20222411585).jpg"},
+    {"id": "sydney", "city_zh": "悉尼", "city_en": "Sydney", "country_zh": "澳大利亚", "region_zh": "美洲与大洋洲", "name_zh": "悉尼海港大桥", "name_en": "Sydney Harbour Bridge", "desc_zh": "全球最早迎来新年的海港之一", "image_url": "scenes/sydney.webp", "mask_url": "scenes/sydney-mask.webp", "thumb_url": "scenes/sydney-thumb.webp", "horizon": 0.59, "focus": 0.6, "gain": 0.8, "water": true, "behind": true, "credit": "Romain Pontida · CC BY-SA 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_bridge,_CBD_and_opera_house_after_sunset,_Sydney,_Australia.jpg"},
+    {"id": "cairo", "city_zh": "开罗", "city_en": "Cairo", "country_zh": "埃及", "region_zh": "中东与非洲", "name_zh": "尼罗河夜色", "name_en": "Nile", "desc_zh": "尼罗河畔的游船与灯火", "image_url": "scenes/cairo.webp", "mask_url": "scenes/cairo-mask.webp", "thumb_url": "scenes/cairo-thumb.webp", "horizon": 0.665, "focus": 0.5, "gain": 0.95, "water": true, "behind": true, "credit": "@bastique · CC BY-SA 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Nile_River_in_Cairo_night_scene.jpg"},
+    {"id": "sanfrancisco", "city_zh": "旧金山", "city_en": "San Francisco", "country_zh": "美国", "region_zh": "美洲与大洋洲", "name_zh": "金门大桥", "name_en": "Golden Gate Bridge", "desc_zh": "太平洋门户上的国际橘大桥", "image_url": "scenes/sanfrancisco.webp", "mask_url": "scenes/sanfrancisco-mask.webp", "thumb_url": "scenes/sanfrancisco-thumb.webp", "horizon": 0.49, "focus": 0.55, "gain": 0.8, "water": false, "behind": true, "credit": "Christoph Strässler · CC BY-SA 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_at_night_-_42711363492.jpg"},
+    {"id": "rio", "city_zh": "里约热内卢", "city_en": "Rio de Janeiro", "country_zh": "巴西", "region_zh": "美洲与大洋洲", "name_zh": "里约滨水夜景", "name_en": "Rio waterfront", "desc_zh": "群山环抱的水岸灯火", "image_url": "scenes/rio.webp", "mask_url": "scenes/rio-mask.webp", "thumb_url": "scenes/rio-thumb.webp", "horizon": 0.48, "focus": 0.5, "gain": 0.8, "water": true, "behind": true, "credit": "Wilfredo Rodríguez (Wilfredor) · CC0", "source_url": "https://commons.wikimedia.org/wiki/File:Botafogo_waterfront_skyline_reflected_at_night,_Rio_de_Janeiro,_Brazil.jpg"}
   ],
   "shells": [
     {
@@ -463,7 +508,7 @@
       "id": "urban_grand_finale",
       "name_zh": "世界烟花轮放 · 28 种全收录",
       "desc_zh": "中、日、意、马耳他与欧美名品依次升空，各展本色",
-      "skyline_id": "victoria_harbour",
+      "scene_id": "victoria_harbour",
       "shells": [
         "sanshakudama",
         "blue_meteor",
@@ -502,7 +547,7 @@
       "id": "fire_goat_2027",
       "name_zh": "2027 丁未火羊 · 璀璨开运大汇演",
       "desc_zh": "默认盛大开场：10 大名品烟花齐放，2027 与新年祝福字幕弹轮番点亮夜空",
-      "skyline_id": "victoria_harbour",
+      "scene_id": "victoria_harbour",
       "shells": [
         "kamuro",
         "sanshakudama",
@@ -531,7 +576,7 @@
       "id": "liuyang_clouds",
       "name_zh": "浏阳吉尼斯 · 七彩祥云与生命之树",
       "desc_zh": "七彩祥云、天空之门、生命之树与蓝眼泪水母齐绽",
-      "skyline_id": "liuyang_river",
+      "scene_id": "changsha",
       "shells": [
         "auspicious_cloud",
         "tree_of_life",
@@ -555,7 +600,7 @@
       "id": "japan_hanabi_master",
       "name_zh": "日本花火大师 · 三尺玉与千轮凤凰",
       "desc_zh": "长冈凤凰展翅、正三尺玉三重芯、千轮菊与黄金垂柳",
-      "skyline_id": "liuyang_river",
+      "scene_id": "tokyo",
       "shells": [
         "sanshakudama",
         "senrin",
@@ -580,7 +625,7 @@
       "id": "mediterranean_pyro",
       "name_zh": "意马狂想 · 旋风蝴蝶与连环爆",
       "desc_zh": "意大利螺旋旋风、马耳他多环闪爆与落叶飞鱼",
-      "skyline_id": "sydney_harbour",
+      "scene_id": "sydney",
       "shells": [
         "farfalle",
         "maltese_beraq",
@@ -602,7 +647,7 @@
       "id": "golden_prosperity",
       "name_zh": "迪拜鎏金 · 黄金瀑布与锦冠王",
       "desc_zh": "哈利法塔天际线上的高密度锦冠、垂柳与黄金瀑布",
-      "skyline_id": "dubai_burj",
+      "scene_id": "dubai",
       "shells": [
         "kamuro",
         "willow",
@@ -625,7 +670,7 @@
       "id": "cosmic_violet",
       "name_zh": "紫气东来 · 星河水母许愿",
       "desc_zh": "高纯氯化铜蓝、土星光环与幽灵变色交错",
-      "skyline_id": "victoria_harbour",
+      "scene_id": "victoria_harbour",
       "shells": [
         "saturn",
         "jellyfish",
@@ -648,7 +693,7 @@
       "id": "sydney_harbour_show",
       "name_zh": "悉尼港跨年 · 大桥彩焰盛典",
       "desc_zh": "海港大桥与歌剧院上空的全景跨年齐射",
-      "skyline_id": "sydney_harbour",
+      "scene_id": "sydney",
       "shells": [
         "kamuro",
         "senrin",

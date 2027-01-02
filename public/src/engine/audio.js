@@ -25,6 +25,7 @@ export class PyroAudioEngine {
 
   /** Must run inside a user gesture. */
   unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* unsupported */ }
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return false;
@@ -304,6 +305,40 @@ export class PyroAudioEngine {
     this._play(this.noise, { // log on bronze
       pan, freq: 480 + power * 500, send: 0.25, offset: Math.random(), length: 0.16,
       shape: (g, f, s) => { g.setValueAtTime(gain * 0.75, s); g.exponentialRampToValueAtTime(0.0001, s + 0.14); },
+    });
+  }
+
+  /** Quantized pentatonic chime for blessing chain combos (C5..A6). */
+  chime(step = 0, pan = 0, power = 0.5) {
+    if (!this.ready) return;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, step))];
+    const t = this.ctx.currentTime, lvl = 0.14 + power * 0.12;
+    this._tone("sine", t, 0.95, (f, g) => {
+      f.setValueAtTime(freq, t);
+      g.setValueAtTime(0.0001, t);
+      g.exponentialRampToValueAtTime(lvl, t + 0.008);
+      g.exponentialRampToValueAtTime(0.0001, t + 0.92);
+    }, pan);
+    this._tone("triangle", t, 0.45, (f, g) => {
+      f.setValueAtTime(freq * 2, t);
+      g.setValueAtTime(0.0001, t);
+      g.exponentialRampToValueAtTime(lvl * 0.28, t + 0.006);
+      g.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    }, pan);
+  }
+
+  /** Warm resonant pentatonic chord when entering Yongle Bell Zone mode. */
+  zoneChord() {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    [130.81, 196.0, 293.66, 440.0, 659.25].forEach((freq, i) => {
+      this._tone("sine", t + i * 0.045, 2.8, (f, g) => {
+        f.setValueAtTime(freq, t + i * 0.045);
+        g.setValueAtTime(0.0001, t + i * 0.045);
+        g.exponentialRampToValueAtTime(0.11 - i * 0.012, t + i * 0.045 + 0.06);
+        g.exponentialRampToValueAtTime(0.0001, t + i * 0.045 + 2.75);
+      }, (i - 2) * 0.22);
     });
   }
 }
