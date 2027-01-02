@@ -9,34 +9,49 @@ mkdir -p public/data
 cp shared/contract.json public/data/contract.json
 
 python3 - << 'EOF'
-import json, pathlib
+import json, pathlib, re
 
 contract_path = pathlib.Path("shared/contract.json")
 public_path = pathlib.Path("public/data/contract.json")
 data = json.loads(contract_path.read_text(encoding="utf-8"))
 assert contract_path.read_bytes() == public_path.read_bytes(), "public/data/contract.json out of sync"
 
-assert len(data["shells"]) >= 28, f"Expected at least 28 shells, got {len(data['shells'])}"
+assert len(data["shells"]) >= 36, f"Expected at least 36 shells, got {len(data['shells'])}"
 assert len(data["blessing_presets"]) == 8, f"Expected 8 presets, got {len(data['blessing_presets'])}"
-assert len(data["scenes"]) >= 24, f"Expected at least 24 scenes, got {len(data['scenes'])}"
+china_scenes = [s for s in data["scenes"] if s.get("scope") == "china"]
+global_scenes = [s for s in data["scenes"] if s.get("scope") == "global"]
+assert len(china_scenes) >= 15, f"Expected at least 15 China scenes, got {len(china_scenes)}"
+assert len(global_scenes) >= 10, f"Expected at least 10 Global scenes, got {len(global_scenes)}"
 assert len(data["gallery"]) >= 20, f"Expected at least 20 gallery entries, got {len(data['gallery'])}"
 
 shell_ids = {s["id"] for s in data["shells"]}
 preset_ids = {p["id"] for p in data["blessing_presets"]}
-scene_ids = {s["id"] for s in data["scenes"]}
+scene_ids = {k["id"] for k in data["scenes"]}
 assert len(scene_ids) == len(data["scenes"]), "Duplicate scene id"
 
 for p in data["blessing_presets"]:
-    assert p["scene_id"] in scene_ids, f"Unknown scene_id {p['scene_id']} in preset {p['id']}"
     for sid in p["shells"]:
         assert sid in shell_ids, f"Unknown shell id {sid} in preset {p['id']}"
 
+used_scene_files = set()
 for s in data["scenes"]:
-    assert s["credit"] and s["source_url"].startswith("https://"), f"Scene {s['id']} lacks a photo credit"
-    assert 0 < s["horizon"] < 1 and 0 <= s["focus"] <= 1 and 0 < s["gain"] <= 1.2, f"Scene {s['id']} is badly calibrated"
-    for key in ("image_url", "mask_url", "thumb_url"):
-        assert (pathlib.Path("public") / s[key]).is_file(), f"Missing {s[key]}"
-stray = {f.name for f in pathlib.Path("public/scenes").iterdir()} - {pathlib.Path(s[k]).name for s in data["scenes"] for k in ("image_url", "mask_url", "thumb_url")}
+    sid = s["id"]
+    assert s.get("credit") and s.get("source_url", "").startswith("https://"), f"Missing credit/source in scene {sid}"
+    assert (pathlib.Path("public") / s["thumb_url"]).is_file(), f"Missing thumb for {sid}"
+    used_scene_files.add(pathlib.Path(s["thumb_url"]).name)
+    if s.get("mode") == "pano360":
+        for size in ("4k", "8k"):
+            f = pathlib.Path(f"public/scenes/{sid}-{size}.webp")
+            assert f.is_file(), f"Missing panorama {sid}-{size}"
+            used_scene_files.add(f.name)
+    else:
+        assert 0 < s["horizon"] < 1 and 0 <= s["focus"] <= 1 and 0 < s["gain"] <= 1.2, f"Scene {sid} is badly calibrated"
+        assert (pathlib.Path("public") / s["image_url"]).is_file(), f"Missing photo for {sid}"
+        assert (pathlib.Path("public") / s["maps_url"]).is_file(), f"Missing 3D maps for {sid}"
+        used_scene_files.add(pathlib.Path(s["image_url"]).name)
+        used_scene_files.add(pathlib.Path(s["maps_url"]).name)
+
+stray = {f.name for f in pathlib.Path("public/scenes").iterdir() if f.is_file()} - used_scene_files
 assert not stray, f"Unused scene files: {sorted(stray)}"
 
 for g in data["gallery"]:
@@ -48,11 +63,15 @@ for g in data["gallery"]:
     assert g["source_url"].startswith("https://"), f"Invalid source_url in {g['id']}"
     assert g["preset_id"] in preset_ids, f"Unknown preset_id {g['preset_id']} in {g['id']}"
 
+played = set(re.findall(r"\b(?:boom|far|launch|crackle|bell)\d*\b", pathlib.Path("public/src/engine/audio.js").read_text(encoding="utf-8")))
+for f in pathlib.Path("public/audio").glob("*.mp3"):
+    assert f.stem in played or f.stem.rstrip("0123456789") in played, f"Unused recording {f}"
+
 designs = pathlib.Path("public/src/engine/shells.js").read_text(encoding="utf-8")
 for sid in shell_ids:
     assert f"\n  {sid}(b) {{" in designs, f"Shell {sid} has no 3D design"
 
-print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(scene_ids)} real scenes, {len(data['gallery'])} gallery).")
+print(f"OK: contract.json verified ({len(shell_ids)} shells, {len(preset_ids)} presets, {len(scene_ids)} real 3D scenes [{len(china_scenes)} China, {len(global_scenes)} Global], {len(data['gallery'])} gallery).")
 
 def rel_lum(hex_str):
     h = hex_str.lstrip("#")
@@ -109,6 +128,10 @@ if ! grep -q "prefers-reduced-motion" public/styles/tokens.css; then
   echo "FAIL: prefers-reduced-motion missing from tokens.css."
   exit 1
 fi
+if grep -rnE "class=\"(topbar|countdown-pill|dock-btn)|btn-ignite|btn-quick|has\(\"debug\"\)|__stage" public/src public/index.html; then
+  echo "FAIL: The retired toolbar, launch buttons or debug hook came back."
+  exit 1
+fi
 echo "OK: Anti-slop & accessibility tokens verified."
 
 echo "=== [4/5] Checking Required Files & Local Imports ==="
@@ -125,13 +148,16 @@ for f in \
   public/src/engine/post.js \
   public/src/engine/bell.js \
   public/src/engine/bell-calendar.js \
+  public/src/engine/game.js \
   public/src/ui/press.js \
   public/src/ui/bell-keeper.js \
   public/vendor/three.module.min.js \
   public/audio/boom1.mp3 \
+  public/audio/launch1.mp3 \
+  public/audio/bell.mp3 \
   public/src/ui/studio.js \
-  public/src/ui/gallery.js \
   public/src/ui/scenes.js \
+  public/src/ui/gallery.js \
   public/data/contract.json \
   public/_headers \
   wrangler.toml \

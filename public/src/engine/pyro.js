@@ -44,14 +44,21 @@ const HEAD_VERT = /* glsl */ `
     if (age < 0.0 || f >= 1.0) return;
     float fx = floor(a4.w + 0.001);
     vec3 col = mix(a3.rgb, a4.rgb, smoothstep(a3.w - 0.05, a3.w + 0.05, f));
-    float I = (1.0 + 2.2 * exp(-age * 7.0)) * smoothstep(1.0, 0.72, f);
+    // No two real stars burn alike: brightness, size, flutter and burn-out all vary per star.
+    float gold = fract(a4.w) * 2.0, v1 = hash(a2.w * 17.3), v2 = hash(a2.w * 41.9);
+    float I = (1.0 + 2.2 * exp(-age * 7.0)) * smoothstep(1.0, 0.62 + 0.3 * v1, f);
     float size = a2.z;
+    if (fx != 5.0) {
+      I *= (0.5 + 1.0 * v2 * v2 + 0.25 * v1) * (0.78 + 0.44 * hash(floor(uTime * 30.0 + v1 * 9.0) + a2.w * 91.0)) * mix(1.0, 0.42, gold);
+      size *= mix(0.7, 1.12, v1) * mix(1.0, 0.72, gold);
+      col = mix(col, vec3(1.5, 1.35, 1.1), 0.55 * exp(-age * 8.0)); // still white-hot from the burst
+    }
     vec3 p = pathAt(age);
     if (fx == 1.0) I *= step(0.62, hash(floor(age * (7.0 + a2.w * 5.0)) + a2.w * 311.0)) * 3.2 * smoothstep(0.08, 0.2, f);
     else if (fx == 3.0 && f > a3.w) { // dragon-egg pops, scattered around the star
       float k = floor(age * 26.0) + a2.w * 911.0;
-      I = step(0.80, hash(k)) * 5.0 * smoothstep(1.0, 0.85, f);
-      col = vec3(1.0, 0.86, 0.62); size *= 0.8;
+      I = step(0.66, hash(k)) * 6.0 * smoothstep(1.0, 0.85, f);
+      col = vec3(1.0, 0.86, 0.62); size *= 0.62;
       p += (vec3(hash(k + 1.0), hash(k + 2.0), hash(k + 3.0)) - 0.5) * 3.4;
     } else if (fx == 4.0) I *= smoothstep(a3.w - 0.05, a3.w + 0.03, f);
     else if (fx == 5.0) { I = exp(-f * 4.5) * (1.0 - f); vHalo = 1.0; }
@@ -78,11 +85,11 @@ const HEAD_FRAG = /* glsl */ `
 const RIBBON_VERT = /* glsl */ `
   ${PATH}
   uniform vec2 uRes; uniform float uPx;
-  varying vec3 vCol; varying float vX;
+  varying vec3 vCol; varying float vX, vT, vGrain;
   vec4 clipAt(float t) { return projectionMatrix * modelViewMatrix * vec4(pathAt(t), 1.0); }
   void main() {
     float age = uTime - a0.w, dur = a5.x, life = a1.w;
-    gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vX = position.y;
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vX = position.y; vT = 0.0; vGrain = 0.0;
     float head = min(age, life), tail = max(0.0, age - dur);
     if (age <= 0.0 || dur <= 0.0 || tail >= head) return;
     float t = mix(head, tail, position.x), dt = 0.02;
@@ -101,12 +108,18 @@ const RIBBON_VERT = /* glsl */ `
     if (fx == 3.0) I *= 1.0 - smoothstep(a3.w, a3.w + 0.1, f);
     vec3 fire = mix(vec3(1.9, 1.05, 0.42), vec3(0.95, 0.24, 0.03), cool);
     I *= pow(1.0 - cool, 1.5) * smoothstep(1.02, 0.7, f) * (0.5 + 1.6 * exp(-t * 4.0));
+    I *= 0.6 + 0.8 * hash(a2.w * 41.9);
+    vT = t * 46.0 + a2.w * 200.0; vGrain = gold;
     vCol = mix(col, fire, gold) * I * 0.62;
   }
 `;
 const RIBBON_FRAG = /* glsl */ `
-  varying vec3 vCol; varying float vX;
-  void main() { gl_FragColor = vec4(vCol * exp(-vX * vX * 3.2) * (1.0 - vX * vX), 1.0); }
+  varying vec3 vCol; varying float vX, vT, vGrain;
+  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+  void main() { // charcoal and metal tails are clouds of separate sparks, not smooth lines
+    float n = mix(hash(floor(vT)), hash(floor(vT) + 1.0), fract(vT));
+    gl_FragColor = vec4(vCol * exp(-vX * vX * 3.2) * (1.0 - vX * vX) * mix(1.0, 0.15 + 1.9 * n * n, vGrain), 1.0);
+  }
 `;
 
 const EMBER_VERT = /* glsl */ `
@@ -115,7 +128,7 @@ const EMBER_VERT = /* glsl */ `
   varying vec3 vCol;
   void main() { // position = (emission slot 0..1, random, random)
     float age = uTime - a0.w, life = a1.w, tau = position.x * life, ea = age - tau;
-    float r = hash(position.y * 91.7 + a2.w * 53.0), r2 = hash(position.z * 71.3 + a2.w * 29.0);
+    float r = hash(position.y * 91.7 + a2.w * 53.0 + life * 17.0), r2 = hash(position.z * 71.3 + a2.w * 29.0 + life * 11.0);
     float el = a5.y * (0.35 + 0.95 * r * r);
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vCol = vec3(0.0);
     if (ea < 0.0 || ea > el || (floor(a4.w + 0.001) == 4.0 && tau / life < a3.w)) return;
@@ -158,14 +171,14 @@ const SMOKE_VERT = /* glsl */ `
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vCol = vec4(0.0); vSeed = a2.y;
     if (age < 0.0 || f >= 1.0) return;
     vec3 p = a0.xyz + a1.xyz * (1.0 - exp(-1.4 * age)) / 1.4 + vec3(uWind * 1.6, 0.35, 0.0) * age;
-    vec3 lit = vec3(0.006, 0.008, 0.013) + a3.rgb * (1.0 - f) * (1.0 - f);
+    vec3 lit = vec3(0.002, 0.003, 0.005) + a3.rgb * (1.0 - f) * (1.0 - f);
     for (int i = 0; i < ${FLASHES}; i++) {
-      vec3 d = uFlashPos[i] - p; lit += uFlashCol[i] * 0.55 / (1.0 + dot(d, d) * 0.0055);
+      vec3 d = uFlashPos[i] - p; lit += mix(vec3(dot(uFlashCol[i], vec3(0.33))), uFlashCol[i], 0.45) * 0.09 / (1.0 + dot(d, d) * 0.0075);
     }
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = min(a2.x * (0.45 + 1.3 * sqrt(f)) * uPx / max(1.0, -mv.z), 500.0);
+    gl_PointSize = min(a2.x * (0.4 + 0.95 * sqrt(f)) * uPx / max(1.0, -mv.z), 240.0);
     gl_Position = projectionMatrix * mv;
-    vCol = vec4(lit, a2.z * smoothstep(0.0, 0.08, f) * pow(1.0 - f, 1.4));
+    vCol = vec4(lit, a2.z * smoothstep(0.0, 0.08, f) * pow(1.0 - f, 1.6));
   }
 `;
 const SMOKE_FRAG = /* glsl */ `
@@ -175,7 +188,7 @@ const SMOKE_FRAG = /* glsl */ `
     if (d > 1.0) discard;
     vec2 uv = gl_PointCoord * 0.42 + vec2(vSeed * 7.3, vSeed * 3.1);
     float n = texture2D(uNoise, uv).r * 0.65 + texture2D(uNoise, uv * 2.3).r * 0.35;
-    float a = smoothstep(0.30, 0.78, n * (1.25 - d * 0.75)) * (1.0 - d) * vCol.a;
+    float a = smoothstep(0.36, 0.86, n * (1.25 - d * 0.85)) * (1.0 - d) * vCol.a;
     gl_FragColor = vec4(vCol.rgb, a);
   }
 `;
@@ -288,7 +301,7 @@ export class PyroSystem {
       material(SMOKE_VERT, SMOKE_FRAG, { blending: THREE.NormalBlending })), 5);
     add(new THREE.Points(this.stars.attach(geometry([0, 0, 0])), material(HEAD_VERT, HEAD_FRAG)), 8);
 
-    const SEG = 9, strip = [], index = [];
+    const SEG = 12, strip = [], index = [];
     for (let i = 0; i <= SEG; i++) strip.push(i / SEG, -1, 0, i / SEG, 1, 0);
     for (let i = 0; i < SEG; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     add(new THREE.Mesh(this.stars.attach(geometry(strip, index)), material(RIBBON_VERT, RIBBON_FRAG)), 7);
@@ -298,10 +311,10 @@ export class PyroSystem {
     this.emberMesh = add(new THREE.Points(this.trails.attach(geometry(slots)), material(EMBER_VERT, EMBER_FRAG)), 6);
   }
 
-  /** s: {x,y,z,vx,vy,vz,t,life,k,g,size,colA,colB,change,fx,gold,streak,emberLife,ember,swirl} */
+  /** s: {x,y,z,vx,vy,vz,t,life,k,g,size,colA,colB,change,fx,gold,streak,emberLife,ember,swirl,seed} */
   addStar(s) {
     const row = [
-      s.x, s.y, s.z, s.t, s.vx, s.vy, s.vz, s.life, s.k, s.g, s.size, Math.random(),
+      s.x, s.y, s.z, s.t, s.vx, s.vy, s.vz, s.life, s.k, s.g, s.size, s.seed ?? Math.random(),
       s.colA[0], s.colA[1], s.colA[2], s.change ?? 2,
       s.colB[0], s.colB[1], s.colB[2], (s.fx || 0) + Math.min(0.98, s.gold ?? 0) * 0.5,
       s.streak || 0, s.emberLife || 0, s.ember || 0, s.swirl || 0,

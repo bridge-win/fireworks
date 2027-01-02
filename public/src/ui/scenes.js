@@ -1,116 +1,127 @@
-/** Scene picker: choose the real place behind the fireworks from 30 curated global & blessing scenes. */
+/** Exact 3D prayer scene picker: filter by China / Global, search by name/city/blessing, and pick any scene directly. */
 const STORE = "scene";
-const BLESSING_IDS = new Set([
-  "beijing", "xian", "lhasa", "hangzhou", "kyoto", "fuji", "seoul",
-  "bangkok", "yangon", "amritsar", "rome", "venice", "athens", "istanbul",
-]);
+const $ = (id) => document.getElementById(id);
 
 export class ScenePicker {
-  constructor({ contract, engine, onNotice }) {
-    Object.assign(this, { engine, onNotice });
+  constructor({ contract, engine, onSelect, onNotice }) {
+    Object.assign(this, { contract, engine, onSelect, onNotice });
     this.scenes = new Map(contract.scenes.map((s) => [s.id, s]));
-    this.regions = ["全部", "祈福圣地", ...new Set(contract.scenes.map((s) => s.region_zh))];
-    this.region = this.regions[0];
     this.cards = new Map();
-    this.grid = document.getElementById("scene-grid");
-    this.pills = document.getElementById("scene-regions");
-    this.search = document.getElementById("scene-search");
-    this.empty = document.getElementById("scene-empty");
-    this.credit = document.getElementById("scene-credit");
-    this.label = document.querySelector("#btn-scenes span");
+    this.scope = "all";
+    this.current = null;
   }
 
   mount() {
-    for (const region of this.regions) {
-      const pill = document.createElement("button");
-      pill.type = "button";
-      pill.className = "filter-pill";
-      pill.textContent = region;
-      pill.addEventListener("click", () => {
-        this.region = region;
+    const china = this.contract.scenes.filter((s) => s.scope === "china").length;
+    const global = this.contract.scenes.filter((s) => s.scope === "global").length;
+    const scopes = [
+      ["all", `全部 ${this.contract.scenes.length}`],
+      ["china", `中国祈福 ${china}`],
+      ["global", `海外祈福 ${global}`],
+    ];
+    this.pills = new Map();
+    const filterBox = $("scene-filters");
+    for (const [id, label] of scopes) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        this.scope = id;
         this._filter();
       });
-      this.pills.append(pill);
+      filterBox.append(btn);
+      this.pills.set(id, btn);
     }
+
+    const grid = $("scene-grid");
     for (const scene of this.scenes.values()) {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "scene-card";
-      card.title = scene.desc_zh;
-      const badge = BLESSING_IDS.has(scene.id) ? '<i class="scene-badge">祈福</i>' : "";
+      card.dataset.scene = scene.id;
+      card.title = `${scene.city_zh} · ${scene.name_zh} — ${scene.desc_zh}`;
       card.innerHTML = `
-        <div class="scene-thumb"><img src="${scene.thumb_url}" alt="" width="320" height="200" loading="lazy" decoding="async" />${badge}</div>
-        <b>${scene.city_zh}</b><span>${scene.name_zh}</span><small>${scene.desc_zh}</small>`;
-      card.addEventListener("click", () => this.select(scene.id, { remember: true }));
-      this.grid.append(card);
+        <div class="scene-thumb"><img src="./${scene.thumb_url}" alt="${scene.name_zh}" width="320" height="200" loading="lazy" decoding="async" /></div>
+        <div class="scene-meta">
+          <div class="scene-head"><b>${scene.name_zh}</b><span class="scene-city">${scene.city_zh}</span></div>
+          <p class="scene-blessing">${scene.blessing_zh}</p>
+        </div>`;
+      card.addEventListener("click", () => this.select(scene.id, { remember: true, announce: true }));
+      grid.append(card);
       this.cards.set(scene.id, card);
     }
+
+    this.search = $("scene-search");
     this.search.addEventListener("input", () => this._filter());
+    this.empty = $("scene-empty");
+    this.currentLabel = $("scene-current-label");
+    this.creditBox = $("scene-credit");
     this._filter();
   }
 
-  /** The place in the link, else the visitor's last choice, else nothing. */
-  remembered() {
+  /** Pick scene from URL ?scene=..., else localStorage, else first scene. */
+  initialId() {
     const ids = [new URLSearchParams(location.search).get("scene")];
     try { ids.push(localStorage.getItem(STORE)); } catch { /* storage blocked */ }
-    return ids.find((id) => this.scenes.has(id));
+    return ids.find((id) => this.scenes.has(id)) || this.contract.scenes[0].id;
   }
 
-  /** Cycle to the next real-world scene (used by hotkey N or quick switch). */
+  /** Cycle to the next real-world scene (hotkey N). */
   next() {
     const ids = [...this.scenes.keys()];
     const idx = ids.indexOf(this.current);
-    this.select(ids[(idx + 1) % ids.length], { remember: true });
+    this.select(ids[(idx + 1) % ids.length], { remember: true, announce: true });
   }
 
-  async select(id, { remember = false } = {}) {
+  failed(scene) {
+    this.onNotice?.(`${scene.name_zh}加载失败，请重试`);
+  }
+
+  async select(id, { remember = false, announce = false } = {}) {
     const scene = this.scenes.get(id);
+    if (!scene) return;
+    this.wanted = id;
     this._mark(id, true);
-    const shown = await this.engine.setScene(scene);
-    if (this.wanted !== id) return; // a later choice won
-    if (!shown) {
+    const ok = await this.engine.setScene(scene);
+    if (this.wanted !== id) return;
+    if (!ok) {
       this._mark(this.current, false);
+      this.failed(scene);
       return;
     }
     this.current = id;
     this._mark(id, false);
-    this.label.textContent = scene.city_zh;
-    this.credit.innerHTML = `${scene.name_zh} · 实景摄影 <a href="${scene.source_url}" target="_blank" rel="noopener">${scene.credit}</a>（经裁切）`;
+    this.currentLabel.textContent = `${scene.city_zh} · ${scene.name_zh}`;
+    this.creditBox.innerHTML = scene.source_url
+      ? `实景：${scene.name_zh} · <a href="${scene.source_url}" target="_blank" rel="noopener noreferrer">${scene.credit}</a>`
+      : `实景：${scene.name_zh}`;
     if (remember) {
       try { localStorage.setItem(STORE, id); } catch { /* storage blocked */ }
     }
-  }
-
-  failed(scene) {
-    this.onNotice(`${scene.city_zh}实景加载失败，请重试`);
+    if (announce) this.onSelect?.(scene);
   }
 
   _mark(id, loading) {
-    this.wanted = id;
     for (const [key, card] of this.cards) {
-      card.classList.toggle("is-selected", key === id);
-      card.classList.toggle("is-loading", loading && key === id);
-      card.setAttribute("aria-pressed", String(key === id));
+      const on = key === id;
+      card.classList.toggle("is-selected", on);
+      card.classList.toggle("is-loading", loading && on);
+      card.setAttribute("aria-pressed", String(on));
     }
   }
 
   _filter() {
-    const query = this.search.value.trim().toLowerCase();
+    const q = this.search.value.trim().toLowerCase();
     let shown = 0;
     for (const [id, card] of this.cards) {
       const s = this.scenes.get(id);
-      const regionMatch = this.region === "全部"
-        || (this.region === "祈福圣地" ? BLESSING_IDS.has(id) : s.region_zh === this.region);
-      const hit = regionMatch
-        && [s.city_zh, s.city_en, s.country_zh, s.name_zh, s.name_en, s.desc_zh].join(" ").toLowerCase().includes(query);
+      const hit = (this.scope === "all" || s.scope === this.scope)
+        && (!q || [s.name_zh, s.name_en, s.city_zh, s.city_en, s.country_zh, s.blessing_zh, s.desc_zh].join(" ").toLowerCase().includes(q));
       card.hidden = !hit;
-      shown += hit;
+      if (hit) shown++;
     }
     this.empty.hidden = shown > 0;
-    for (const pill of this.pills.children) {
-      const on = pill.textContent === this.region;
-      pill.classList.toggle("is-active", on);
-      pill.setAttribute("aria-pressed", String(on));
-    }
+    for (const [id, btn] of this.pills) btn.setAttribute("aria-pressed", String(id === this.scope));
   }
 }

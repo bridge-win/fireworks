@@ -1,11 +1,13 @@
 /**
- * Press → power. Harder presses make bigger shells, using whatever the hardware can sense:
- *   pen / touch pressure, iOS Touch.force, Safari Force Touch trackpads, a tap's jolt on the
- *   phone accelerometer; holding builds power everywhere else.
+ * Touch, mouse and keyboard → fireworks + free-roam 3D exploration + optional blessing orb hits.
+ * - Tap/hold sky: launch firework (longer/harder = larger burst).
+ * - Wheel or two-finger pinch or W/S/↑/↓: walk forward / backward in 3D space.
+ * - A/D/←/→: strafe left / right; E/Q: rise / lower; R: reset view.
+ * - Right/middle/Shift-drag or two-finger drag: look around.
+ * - Vertical single-finger swipe on touch: reveal menu & walk pad.
  */
-import { tierOf } from "../engine/fireworks3d.js";
-
-const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, COMBO_WINDOW = 1300;
+const BASE = 0.4, FULL_HOLD = 1.25, SWIPE_STEP = 95, PULL = 34;
+const WALK_SPEED = 42, ELEV_SPEED = 18;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 class ForceSensor {
@@ -18,7 +20,6 @@ class ForceSensor {
     addEventListener("mouseup", () => { this.trackpad = 0; });
     const read = (e) => { this.touch = Math.max(0, ...Array.from(e.touches, (t) => t.force || 0)); };
     for (const type of ["touchstart", "touchmove", "touchforcechange", "touchend"]) addEventListener(type, read, { passive: true });
-    // iOS gates motion data behind a permission prompt; we only use it where it is freely available.
     if (window.DeviceMotionEvent && !DeviceMotionEvent.requestPermission) {
       addEventListener("devicemotion", ({ acceleration: a }) => {
         if (a?.z == null) return;
@@ -28,177 +29,215 @@ class ForceSensor {
     }
   }
 
-  /** 0..1 sensed force for a press that began at `since`; 0 when nothing is measurable. */
-  read(press) {
-    const { pressure, type } = press;
-    // Hardware without a sensor reports a constant 0, 0.5 or 1.
+  read({ pressure, type, since }) {
     const measured = pressure > 0 && pressure !== 0.5 && pressure !== 1;
     const direct = measured && type !== "mouse" ? clamp01(pressure * 1.25) : 0;
     const apple = this.touch > 0 && this.touch < 1 ? clamp01(this.touch * 1.3) : 0;
-    const jolt = type === "touch" ? Math.max(0, ...this.jolts.filter((j) => j.t > press.since - 40 && j.t < press.since + 130).map((j) => clamp01((j.g - 0.7) / 7))) : 0;
+    const jolt = type === "touch" ? Math.max(0, ...this.jolts.filter((j) => j.t > since - 40 && j.t < since + 130).map((j) => clamp01((j.g - 0.7) / 7))) : 0;
     return Math.max(direct, apple, jolt, type === "mouse" ? this.trackpad : 0);
   }
 }
 
 export class PressController {
-  constructor({ surface, igniteButton, engine, audio, game, onBellPull, onBellRelease }) {
-    Object.assign(this, { surface, igniteButton, engine, audio, game, onBellPull, onBellRelease });
+  constructor({ surface, engine, audio, game, onBellPull, onBellRelease, onEdgeSwipe, onMove }) {
+    Object.assign(this, { engine, audio, game, onBellPull, onBellRelease, onEdgeSwipe, onMove });
     this.sensor = new ForceSensor();
     this.active = new Map();
-    this.combo = 0;
-    this.lastTap = 0;
-    this.comboEl = document.getElementById("combo");
-    surface.addEventListener("pointerdown", (e) => this._down(e, false));
-    igniteButton.addEventListener("pointerdown", (e) => this._down(e, true));
-    igniteButton.addEventListener("click", (e) => { if (e.detail === 0) this._keyboard(); });
+    this.keys = new Set();
+    this.padMove = { forward: 0, right: 0, up: 0 };
+    this.pinchDist = 0;
+    this.lastTick = performance.now();
+
+    surface.addEventListener("pointerdown", (e) => this._down(e));
     addEventListener("pointermove", (e) => this._move(e), { passive: true });
     for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => this._up(e));
-    for (const el of [surface, igniteButton]) el.addEventListener("contextmenu", (e) => e.preventDefault());
+    surface.addEventListener("contextmenu", (e) => e.preventDefault());
     surface.addEventListener("wheel", (e) => {
-      engine.targetPitch = Math.min(1, Math.max(-0.15, engine.targetPitch + e.deltaY * 0.0006));
-    }, { passive: true });
-    const tick = () => { this._tick(); requestAnimationFrame(tick); };
-    tick();
+      e.preventDefault();
+      if (e.shiftKey) {
+        this._orbit(0, e.deltaY * 0.16);
+      } else if (e.ctrlKey) {
+        // Trackpad pinch gesture on macOS Chrome/Safari
+        this.engine.move({ forward: -e.deltaY * 0.65 });
+      } else {
+        this.engine.move({ forward: -e.deltaY * 0.16, right: e.deltaX * 0.1 });
+      }
+      this.onMove?.();
+    }, { passive: false });
+
+    addEventListener("keydown", (e) => {
+      if (e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "r") {
+        this.engine.resetView();
+        this.onMove?.();
+        return;
+      }
+      if (["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+        if (k.startsWith("arrow")) e.preventDefault();
+        this.keys.add(k);
+      }
+    });
+    addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
+    addEventListener("blur", () => { this.keys.clear(); this.setPad(null); });
+
+    const tick = (now) => {
+      this._tick(Math.min(0.05, (now - this.lastTick) / 1000));
+      this.lastTick = now;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
-  _skyTarget() {
-    const { halfW, top } = this.engine;
-    return { x: (Math.random() - 0.5) * halfW * 1.1, y: top * (0.55 + Math.random() * 0.17), z: 0 };
+  /** Set continuous movement vector from the on-screen glass walk pad. */
+  setPad(dir) {
+    this.padMove = { forward: 0, right: 0, up: 0 };
+    if (dir === "forward") this.padMove.forward = 1;
+    else if (dir === "back") this.padMove.forward = -1;
+    else if (dir === "left") this.padMove.right = -1;
+    else if (dir === "right") this.padMove.right = 1;
+    else if (dir === "up") this.padMove.up = 1;
+    else if (dir === "down") this.padMove.up = -1;
   }
 
-  _keyboard() {
-    this.audio.unlock();
-    this._release(this._start(this._skyTarget(), 0, null));
+  _orbit(dx, dy) {
+    const { engine } = this, yaw = engine.targetYaw - dx * 0.004;
+    const limit = engine.besideBell ? 0.7 : (engine.world?.yawLimit ?? Infinity);
+    engine.targetYaw = Number.isFinite(limit) ? Math.max(-limit, Math.min(limit, yaw)) : yaw;
+    engine.targetPitch = Math.max(-0.18, Math.min(0.95, engine.targetPitch + dy * 0.004));
   }
 
-  _down(e, fromButton) {
-    if (e.button === 2 || (e.button === 0 && e.shiftKey)) {
-      this.active.set(e.pointerId, { orbit: true, x: e.clientX, y: e.clientY });
-      return;
-    }
-    if (e.button !== 0) return;
-    this.audio.unlock();
-    const { ndc, p } = this.engine.worldPoint(e.clientX, e.clientY);
-    if (!fromButton && this.engine.bell.hitTest(ndc, this.engine.camera)) {
-      this.active.set(e.pointerId, { bell: true, since: performance.now(), pressure: e.pressure, type: e.pointerType });
-      navigator.vibrate?.(8);
-      return;
-    }
-    if (!fromButton && this.game?.tryHit(p, 13)) {
-      navigator.vibrate?.(16);
-      this.active.set(e.pointerId, { swipeOnly: true, x: e.clientX, y: e.clientY });
-      return;
-    }
-    const pan = Math.max(-0.8, Math.min(0.8, (e.clientX / innerWidth) * 2 - 1));
-    const entry = this._start(fromButton ? this._skyTarget() : p, pan, fromButton ? this.igniteButton : e);
-    Object.assign(entry, { pressure: e.pressure, type: e.pointerType, x: e.clientX, y: e.clientY, fromButton });
+  _touchOrbitPair() {
+    return [...this.active.values()].filter((o) => o.mode === "orbit" && o.type === "touch");
+  }
+
+  _down(e) {
+    const entry = { pressure: e.pressure, type: e.pointerType, since: performance.now(), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
     this.active.set(e.pointerId, entry);
-  }
-
-  _start(target, pan, anchor) {
-    const now = performance.now();
-    this.combo = now - this.lastTap < COMBO_WINDOW ? this.combo + 1 : 1;
-    this.lastTap = now;
-    if (this.combo >= 3) {
-      this.comboEl.textContent = `连放 ×${this.combo}`;
-      this.comboEl.classList.remove("is-pop");
-      void this.comboEl.offsetWidth; // restart the pop animation
-      this.comboEl.classList.add("is-pop");
-      if (this.combo % 10 === 0) this.engine.grandSalvo(null);
+    if (e.button === 2 || e.button === 1 || e.shiftKey) {
+      entry.mode = "orbit";
+      return;
     }
-    navigator.vibrate?.(14);
-    return { press: this.engine.press(target), since: now, hud: anchor && this._hud(anchor), fuse: null, pan };
+    if (e.button !== 0) return void this.active.delete(e.pointerId);
+    this.audio.unlock();
+    const others = [...this.active.values()].filter((o) => o !== entry && o.type === "touch");
+    if (others.length) { // two fingers: pinch to walk forward/back, drag to look around
+      for (const o of [...others, entry]) {
+        if (o.shell) this._release(o);
+        o.mode = "orbit";
+        o.canPull = false;
+      }
+      const [a, b] = this._touchOrbitPair();
+      this.pinchDist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+      return;
+    }
+    const { ndc, p } = this.engine.worldPoint(e.clientX, e.clientY);
+    if (this.engine.bell.hitTest(ndc, this.engine.camera)) entry.mode = "bell";
+    else if (this.game?.enabled && this.game.tryHit(p, 13)) {
+      navigator.vibrate?.(16);
+      entry.mode = "orb";
+    } else this._fire(entry);
+    entry.canPull = e.pointerType === "touch" && entry.mode !== "orbit";
   }
 
-  /** Charge ring that tracks the finger (or wraps the ignite button). */
-  _hud(anchor) {
-    const el = document.createElement("div");
-    el.className = "charge";
-    el.innerHTML = '<i></i><b></b>';
-    if (anchor instanceof Element) {
-      const r = anchor.getBoundingClientRect();
-      el.style.translate = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
-    } else el.style.translate = `${anchor.clientX}px ${anchor.clientY}px`;
-    document.body.append(el);
-    return el;
+  _fire(entry) {
+    entry.mode = "sky";
+    entry.shell = this.engine.press(this.engine.worldPoint(entry.x, entry.y).p);
+    navigator.vibrate?.(12);
   }
 
   _power(entry) {
-    const held = (performance.now() - entry.since) / 1000, grow = clamp01((held - 0.12) / FULL_HOLD);
-    const sensed = this.sensor.read(entry), bonus = Math.min(0.16, Math.max(0, this.combo - 2) * 0.02);
-    const start = sensed > 0 ? 0.2 + sensed * 0.8 : BASE; // a real sensor lets light taps stay light
-    return clamp01(Math.max(start + bonus, BASE + (1 - BASE) * (1 - (1 - grow) ** 1.6)) - (grow > 0 || sensed === 0 ? 0 : 0.001));
+    const grow = clamp01(((performance.now() - entry.since) / 1000 - 0.12) / FULL_HOLD), sensed = this.sensor.read(entry);
+    const start = sensed > 0 ? 0.2 + sensed * 0.8 : BASE;
+    return clamp01(Math.max(start, grow > 0 ? BASE + (1 - BASE) * (1 - (1 - grow) ** 1.6) : 0));
   }
 
   _move(e) {
     const entry = this.active.get(e.pointerId);
     if (!entry) return;
-    if (entry.orbit) {
-      this.engine.targetYaw = Math.max(-0.7, Math.min(0.7, this.engine.targetYaw - (e.clientX - entry.x) * 0.003));
-      this.engine.targetPitch = Math.max(-0.15, Math.min(1, this.engine.targetPitch + (e.clientY - entry.y) * 0.004));
-      entry.x = e.clientX;
-      entry.y = e.clientY;
-      return;
-    }
+    const dx = e.clientX - entry.x, dy = e.clientY - entry.y;
     entry.pressure = e.pressure;
-    if (entry.bell || entry.fromButton) return;
-    const { p } = this.engine.worldPoint(e.clientX, e.clientY);
-    if (this.game?.tryHit(p, 12)) {
-      navigator.vibrate?.(12);
-      entry.x = e.clientX;
-      entry.y = e.clientY;
+    if (entry.canPull && this._pullsMenu(entry, e)) {
+      if (entry.mode === "sky") this._release(entry);
+      entry.mode = "spent";
+      entry.canPull = false;
+      this.onBellPull(0);
+      this.onEdgeSwipe();
       return;
     }
-    if (entry.swipeOnly) return;
-    if (Math.hypot(e.clientX - entry.x, e.clientY - entry.y) < SWIPE_STEP) return;
-    // Swiping paints a string of smaller shells along the finger's path.
-    if (!entry.press.released) this._release(entry);
     entry.x = e.clientX;
     entry.y = e.clientY;
-    const shot = this.engine.press(p);
-    shot.power = 0.24;
-    shot.released = true;
+    if (entry.mode === "orbit") {
+      const pair = this._touchOrbitPair();
+      if (pair.length >= 2) {
+        const dist = Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
+        if (this.pinchDist > 0) {
+          const delta = dist - this.pinchDist;
+          if (Math.abs(delta) > 0.6) {
+            this.engine.move({ forward: delta * 0.28 });
+            this.onMove?.();
+          }
+        }
+        this.pinchDist = dist;
+        this._orbit(dx / pair.length, dy / pair.length);
+      } else {
+        this._orbit(dx, dy);
+      }
+    } else if (entry.mode === "sky" || entry.mode === "orb") {
+      const { p } = this.engine.worldPoint(e.clientX, e.clientY);
+      if (this.game?.enabled && this.game.tryHit(p, 12)) {
+        navigator.vibrate?.(12);
+        return;
+      }
+      if (entry.mode !== "sky" || Math.hypot(dx, dy) < SWIPE_STEP) return;
+      if (!entry.shell.released) this._release(entry);
+      const shell = this.engine.press(p);
+      shell.power = 0.24;
+      shell.released = true;
+    }
   }
 
-  _tick() {
+  _pullsMenu(entry, e) {
+    const pull = e.clientY - entry.y0;
+    return entry.mode !== "orbit" && Math.abs(pull) > PULL && Math.abs(pull) > Math.abs(e.clientX - entry.x0);
+  }
+
+  _tick(dt) {
+    // Keyboard + on-screen glass walk pad smooth continuous 3D roaming
+    const k = this.keys;
+    const fwd = (k.has("w") || k.has("arrowup") ? 1 : 0) - (k.has("s") || k.has("arrowdown") ? 1 : 0) + this.padMove.forward;
+    const rgt = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0) + this.padMove.right;
+    const up = (k.has("e") ? 1 : 0) - (k.has("q") ? 1 : 0) + this.padMove.up;
+    if (fwd || rgt || up) {
+      this.engine.move({ forward: fwd * WALK_SPEED * dt, right: rgt * WALK_SPEED * 0.8 * dt, up: up * ELEV_SPEED * dt });
+      this.onMove?.();
+    }
+
     for (const entry of this.active.values()) {
-      if (entry.orbit || entry.swipeOnly) continue;
-      if (entry.bell) {
-        entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01((performance.now() - entry.since) / 900));
+      const held = performance.now() - entry.since;
+      if (entry.mode === "bell") {
+        entry.power = Math.max(this.sensor.read(entry), 0.3 + 0.7 * clamp01(held / 900));
         this.onBellPull(entry.power);
-        continue;
+      } else if (entry.mode === "sky" && !entry.shell.released) {
+        entry.shell.power = this._power(entry);
+        if (held > (FULL_HOLD + 1.1) * 1000) this._release(entry);
       }
-      if (entry.press.released) continue;
-      const power = this._power(entry), held = performance.now() - entry.since;
-      entry.press.power = power;
-      if (held > 160) (entry.fuse ||= this.audio.fuse(entry.pan))?.set(power);
-      if (entry.hud) {
-        entry.hud.style.setProperty("--power", power.toFixed(3));
-        entry.hud.classList.toggle("is-full", power >= 0.92);
-        const name = tierOf(power).name, label = entry.hud.lastElementChild;
-        if (label.textContent !== name && held > 160) {
-          label.textContent = name;
-          navigator.vibrate?.(10 + power * 25);
-        }
-      }
-      if (held > (FULL_HOLD + 1.1) * 1000) this._release(entry);
     }
   }
 
   _release(entry) {
-    entry.press.power = Math.max(entry.press.power, this._power(entry));
-    entry.press.released = true;
-    entry.fuse?.stop();
-    entry.hud?.classList.add("is-gone");
-    setTimeout(() => entry.hud?.remove(), 420);
-    if (entry.press.power > 0.6) navigator.vibrate?.([30, 40, Math.round(entry.press.power * 120)]);
+    entry.shell.power = Math.max(entry.shell.power, this._power(entry));
+    entry.shell.released = true;
+    if (entry.shell.power > 0.6) navigator.vibrate?.([30, 40, Math.round(entry.shell.power * 120)]);
   }
 
   _up(e) {
     const entry = this.active.get(e.pointerId);
     if (!entry) return;
     this.active.delete(e.pointerId);
-    if (entry.bell) this.onBellRelease(entry.power ?? 0.3);
-    else if (!entry.orbit && !entry.swipeOnly && !entry.press.released) this._release(entry);
+    if (entry.mode === "orbit") this.pinchDist = 0;
+    if (e.type === "pointercancel" && entry.mode !== "sky") return void this.onBellPull(0);
+    if (entry.mode === "bell") this.onBellRelease(entry.power ?? 0.3);
+    else if (entry.mode === "sky" && !entry.shell.released) this._release(entry);
   }
 }

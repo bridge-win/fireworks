@@ -1,198 +1,90 @@
-/** Pyro Studio: preset, shell rotation, physics sliders and sky wishes. */
+/** Effect picker: tap an effect to hold it "in hand", switch theme, fine-tune if wanted. */
+
+const pct = (v) => `${Math.round(v * 100)}%`;
+const SLIDERS = {
+  rate: [pct, "launchRate"], scale: [pct, "burstScale"], trail: [pct, "trailFactor"],
+  gravity: [pct, "gravityFactor"], crackle: [pct, "crackleIntensity"], volume: [pct, null],
+};
+const $ = (id) => document.getElementById(id);
 
 export class PyroStudio {
-  constructor({ contract, engine, audio, scenes, onWish }) {
-    this.contract = contract;
-    this.engine = engine;
-    this.audio = audio;
-    this.scenes = scenes;
-    this.onWish = onWish;
-
-    this.activePresetId = contract.blessing_presets[0].id;
-    this.activeShellIds = new Set(contract.blessing_presets[0].shells);
-    this.presetButtons = new Map();
-    this.shellButtons = new Map();
+  constructor({ contract, engine, audio }) {
+    Object.assign(this, { contract, engine, audio });
   }
 
   mount() {
-    this._renderPresets();
-    this._renderShells();
-    this._bindSliders();
-    this._bindToggles();
-    this._bindWishForm();
-    this.applyPreset(this.activePresetId, { firePreview: false, sceneId: this.scenes.remembered() });
-  }
-
-  _renderPresets() {
-    const container = document.getElementById("preset-list");
-    container.innerHTML = "";
-    for (const preset of this.contract.blessing_presets) {
+    const { shells, blessing_presets: presets } = this.contract;
+    this.shellChips = this._chips("shell-grid", [{ id: null, name_zh: "轮放", default_colors: ["#F3F5FA"] }, ...shells], (s) => {
       const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "preset-btn";
-      btn.dataset.presetId = preset.id;
-
-      const dots = preset.palette
-        .slice(0, 5)
-        .map((c) => `<span class="swatch-dot" style="background:${c}"></span>`)
-        .join("");
-
-      btn.innerHTML = `
-        <span class="preset-name">
-          <span>${preset.name_zh}</span>
-          <span class="swatch-row">${dots}</span>
-        </span>
-        <span class="preset-desc">${preset.desc_zh}</span>
-      `;
-      btn.addEventListener("click", () => {
-        this.audio.unlock();
-        this.applyPreset(preset.id, { firePreview: true });
-      });
-      container.appendChild(btn);
-      this.presetButtons.set(preset.id, btn);
-    }
-  }
-
-  _renderShells() {
-    const grid = document.getElementById("shell-grid");
-    grid.innerHTML = "";
-    for (const shell of this.contract.shells) {
-      const btn = document.createElement("button");
-      btn.type = "button";
       btn.className = "shell-chip";
-      btn.title = `${shell.name_en} (${shell.origin_zh || "全球"}) · ${shell.chemistry}`;
-      const dotColor = shell.default_colors[0] || "#FFD166";
-      const originTag = `<span class="shell-origin">${shell.origin_zh}</span>`;
+      btn.title = s.id ? `${s.name_en} · ${s.origin_zh} · ${s.blessing_zh}` : "每次点击换一种效果";
+      btn.innerHTML = `<i style="--a:${s.default_colors[0]};--b:${s.default_colors[1] || s.default_colors[0]}"></i><span>${s.name_zh}</span>`;
+      return btn;
+    }, (s) => this.pick(s.id, true));
+    const text = (item) => {
+      const btn = document.createElement("button");
+      btn.className = "chip";
+      btn.textContent = item.short_zh;
+      btn.title = item.name_zh;
+      return btn;
+    };
+    this.presetChips = this._chips("preset-list", presets, text, (p) => this.applyPreset(p.id));
 
-      btn.innerHTML = `
-        <span class="shell-chip-title">
-          <span class="swatch-dot" style="background:${dotColor}"></span>
-          <span>${shell.name_zh}</span>
-          ${originTag}
-        </span>
-        <span class="shell-chip-sub">${shell.blessing_zh}</span>
-      `;
+    for (const [key, [format, field]] of Object.entries(SLIDERS)) $(`slider-${key}`).addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      $(`val-${key}`).textContent = format(v);
+      if (field) this.engine.updateConfig({ [field]: v });
+      else this.audio.setVolume(v);
+    });
+    $("toggle-auto").addEventListener("change", (e) => this.engine.updateConfig({ autoLaunch: e.target.checked }));
+    $("toggle-sos").addEventListener("change", (e) => this.audio.setSpeedOfSound(e.target.checked));
+    $("toggle-orbit").addEventListener("change", (e) => this.engine.updateConfig({ orbitTour: e.target.checked }));
+    this.applyPreset(presets[0].id, { firePreview: false });
+    this.pick(null);
+    this._credits();
+  }
 
+  _chips(containerId, items, build, onPick) {
+    const chips = new Map(items.map((item) => {
+      const btn = build(item);
+      btn.type = "button";
       btn.addEventListener("click", () => {
         this.audio.unlock();
-        if (this.activeShellIds.has(shell.id)) {
-          if (this.activeShellIds.size > 1) {
-            this.activeShellIds.delete(shell.id);
-          }
-        } else {
-          this.activeShellIds.add(shell.id);
-        }
-        this._syncShellState();
-        this.engine.launch({ shellId: shell.id, x: 0, y: this.engine.top * 0.64, power: 0.62, duration: 1.3, announce: true });
+        onPick(item);
       });
+      return [item.id, btn];
+    }));
+    $(containerId).replaceChildren(...chips.values());
+    return chips;
+  }
 
-      grid.appendChild(btn);
-      this.shellButtons.set(shell.id, btn);
+  _mark(chips, activeId) {
+    for (const [id, btn] of chips) btn.setAttribute("aria-pressed", String(id === activeId));
+  }
+
+  /** Hold one effect in hand (null = rotate through all of them). */
+  pick(shellId, preview = false) {
+    const { engine } = this, shell = engine.shells.get(shellId);
+    engine.inHand = shellId;
+    this._mark(this.shellChips, shellId);
+    $("hand-label").textContent = shell ? "点夜空，只放它" : "点一次换一种";
+    if (preview && shell) engine.launch({ shellId, x: 0, y: engine.top * 0.64, power: 0.62, duration: 1.2 });
+  }
+
+  _credits() {
+    // Only licences that require attribution are shown; public-domain sources stay in the contract.
+    const owed = this.contract.audio_credits.filter((c) => c.license.startsWith("CC BY"));
+    $("credits").innerHTML = owed.map((c) => `<li>钟声：<a href="${c.source_url}" target="_blank" rel="noopener noreferrer">${c.files.join("、")}</a> · ${c.license}</li>`).join("");
+  }
+
+  applyPreset(presetId, { firePreview = true } = {}) {
+    const { blessing_presets: presets } = this.contract, preset = presets.find((p) => p.id === presetId) || presets[0];
+    this._mark(this.presetChips, preset.id);
+    for (const [key, value] of [["rate", preset.launch_rate], ["scale", preset.burst_scale]]) {
+      $(`slider-${key}`).value = String(value);
+      $(`val-${key}`).textContent = SLIDERS[key][0](value);
     }
-  }
-
-  applyPreset(presetId, { firePreview = true, sceneId } = {}) {
-    const preset =
-      this.contract.blessing_presets.find((p) => p.id === presetId) ||
-      this.contract.blessing_presets[0];
-    this.activePresetId = preset.id;
-    this.activeShellIds = new Set(preset.shells);
-
-    for (const [id, btn] of this.presetButtons) {
-      btn.classList.toggle("is-active", id === preset.id);
-    }
-    this.scenes.select(sceneId || preset.scene_id);
-    this._syncShellState();
-
-    this._setSlider("slider-rate", "val-rate", preset.launch_rate, (v) => `${v.toFixed(2)}×`);
-    this._setSlider("slider-scale", "val-scale", preset.burst_scale, (v) => `${v.toFixed(2)}×`);
-
-    this.engine.updateConfig({
-      activeShellIds: Array.from(this.activeShellIds),
-      palette: preset.palette.slice(),
-      launchRate: preset.launch_rate,
-      burstScale: preset.burst_scale,
-    });
-
-    if (firePreview) {
-      this.engine.grandSalvo(null);
-    }
-  }
-
-  _syncShellState() {
-    for (const [id, btn] of this.shellButtons) {
-      const selected = this.activeShellIds.has(id);
-      btn.classList.toggle("is-selected", selected);
-      btn.setAttribute("aria-pressed", String(selected));
-    }
-    const countEl = document.getElementById("selected-shell-count");
-    if (countEl) {
-      countEl.textContent = `${this.activeShellIds.size} / ${this.contract.shells.length}`;
-    }
-    this.engine.updateConfig({
-      activeShellIds: Array.from(this.activeShellIds),
-    });
-  }
-
-  _setSlider(inputId, labelId, value, formatter) {
-    const input = document.getElementById(inputId);
-    const label = document.getElementById(labelId);
-    if (input) input.value = String(value);
-    if (label) label.textContent = formatter(Number(value));
-  }
-
-  _bindSliders() {
-    const bind = (inputId, labelId, formatter, onChange) => {
-      const input = document.getElementById(inputId);
-      const label = document.getElementById(labelId);
-      if (!input) return;
-      input.addEventListener("input", () => {
-        const val = Number(input.value);
-        if (label) label.textContent = formatter(val);
-        onChange(val);
-      });
-    };
-
-    bind("slider-rate", "val-rate", (v) => `${v.toFixed(2)}×`, (v) =>
-      this.engine.updateConfig({ launchRate: v }),
-    );
-    bind("slider-scale", "val-scale", (v) => `${v.toFixed(2)}×`, (v) =>
-      this.engine.updateConfig({ burstScale: v }),
-    );
-    bind("slider-trail", "val-trail", (v) => `${Math.round(v * 100)}%`, (v) =>
-      this.engine.updateConfig({ trailFactor: v }),
-    );
-    bind("slider-gravity", "val-gravity", (v) => `${v.toFixed(2)}g`, (v) =>
-      this.engine.updateConfig({ gravityFactor: v }),
-    );
-    bind("slider-crackle", "val-crackle", (v) => `${Math.round(v * 100)}%`, (v) =>
-      this.engine.updateConfig({ crackleIntensity: v }),
-    );
-    bind("slider-volume", "val-volume", (v) => `${Math.round(v * 100)}%`, (v) => {
-      this.audio.unlock();
-      this.audio.setVolume(v);
-    });
-  }
-
-  _bindToggles() {
-    const bind = (id, apply) => {
-      const el = document.getElementById(id);
-      el.addEventListener("change", () => apply(el.checked));
-    };
-    bind("toggle-auto", (on) => this.engine.updateConfig({ autoLaunch: on }));
-    bind("toggle-sos", (on) => this.audio.setSpeedOfSound(on));
-    bind("toggle-orbit", (on) => this.engine.updateConfig({ orbitTour: on }));
-  }
-
-  _bindWishForm() {
-    const form = document.getElementById("wish-form"), input = document.getElementById("wish-input");
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = input.value.replace(/\s+/g, "") || "岁岁平安";
-      input.value = "";
-      input.blur();
-      this.audio.unlock();
-      this.onWish(text);
-    });
+    this.engine.updateConfig({ activeShellIds: preset.shells.slice(), palette: preset.palette.slice(), launchRate: preset.launch_rate, burstScale: preset.burst_scale });
+    if (firePreview) this.engine.grandSalvo(null);
   }
 }

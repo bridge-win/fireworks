@@ -8,7 +8,7 @@ import { PressController } from "./ui/press.js";
 import { ScenePicker } from "./ui/scenes.js";
 import { PyroStudio } from "./ui/studio.js";
 
-const IDLE_MS = 2600;
+const MENU_MS = 2600, READING_MS = 9000;
 const $ = (id) => document.getElementById(id);
 
 function showFatal(title, detail) {
@@ -20,35 +20,21 @@ function showFatal(title, detail) {
     </div>`;
 }
 
-function startCountdown(contract, onArrive) {
-  const spring = contract.app.lunar_new_year_2027;
-  const targets = [
-    { at: new Date(2027, 0, 1).getTime(), label: "距 2027 跨年", rows: ["2027", "新年快乐"] },
-    { at: new Date(spring.date).getTime(), label: `距${spring.zodiac_zh}春节`, rows: ["2027", "春节快乐"] },
-  ];
-  const pad = (n) => String(n).padStart(2, "0");
-  let target = targets.find((t) => t.at > Date.now());
-  const tick = () => {
-    if (target && Date.now() >= target.at) {
-      onArrive(target.rows);
-      target = targets.find((t) => t.at > Date.now());
-    }
-    if (!target) {
-      $("countdown-label").parentElement.hidden = true;
-      return;
-    }
-    const s = Math.floor((target.at - Date.now()) / 1000), days = Math.floor(s / 86400);
-    $("countdown-label").textContent = target.label;
-    $("countdown-value").textContent = `${days ? `${days}天 ` : ""}${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-  };
-  tick();
-  setInterval(tick, 1000);
+/** Fire the greeting at the stroke of New Year and Spring Festival. */
+function awaitNewYear(contract, onArrive) {
+  const pending = [
+    { at: new Date(2027, 0, 1).getTime(), rows: ["2027", "新年快乐"] },
+    { at: new Date(contract.app.lunar_new_year_2027.date).getTime(), rows: ["2027", "春节快乐"] },
+  ].filter((t) => t.at > Date.now());
+  setInterval(() => {
+    if (pending.length && Date.now() >= pending[0].at) onArrive(pending.shift().rows);
+  }, 1000);
 }
 
 async function bootstrap() {
   let contract;
   try {
-    const res = await fetch("./data/contract.json");
+    const res = await fetch("./data/contract.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     contract = await res.json();
   } catch (err) {
@@ -57,149 +43,268 @@ async function bootstrap() {
     return;
   }
 
-  const { body } = document;
-  const nowPlaying = $("now-playing"), toast = $("wish-toast");
-  let toastTimer;
-  const showWish = (text) => {
-    toast.textContent = text;
-    toast.classList.add("is-visible");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4200);
-  };
-
+  const { body } = document, touch = matchMedia("(pointer: coarse)").matches;
   const audio = new PyroAudioEngine();
-  let scenes;
+  let scenePicker;
   const engine = new Fireworks3DEngine({
     container: $("fireworks-canvas-wrap"),
     contract,
     audio,
-    onNowPlaying: (shell) => {
-      nowPlaying.firstElementChild.textContent = `${shell.name_zh} · ${shell.origin_zh}`;
-      nowPlaying.lastElementChild.textContent = shell.blessing_zh;
-    },
     onSceneError: (scene, err) => {
       console.error(`Failed to load scene ${scene.id}:`, err);
-      scenes.failed(scene);
+      scenePicker?.failed(scene);
     },
   });
   try {
     engine.init();
   } catch (err) {
     console.error("WebGL2 init failed:", err);
-    showFatal("当前浏览器无法启用 3D 夜空", "请开启硬件加速或更换新版浏览器；上方「实景」仍可浏览。");
+    showFatal("当前浏览器无法启用 3D 夜空", "请开启硬件加速或更换新版浏览器；「实景」仍可浏览。");
   }
-  const live = Boolean(engine.bell);
+  const live = Boolean(engine.world);
 
   // ---- tabs & gallery (usable even without WebGL) ----
-  const panels = { stage: $("panel-stage"), gallery: $("panel-gallery") };
+  const panels = { stage: $("panel-stage"), gallery: $("panel-gallery") }, tabs = [...document.querySelectorAll(".tab-btn")];
+  const onStage = () => body.dataset.tab === "stage";
   const switchTab = (name) => {
-    for (const btn of document.querySelectorAll(".tab-btn")) btn.setAttribute("aria-selected", String(btn.dataset.tab === name));
+    body.dataset.tab = name;
+    for (const btn of tabs) btn.setAttribute("aria-selected", String(btn.dataset.tab === name));
     for (const [key, panel] of Object.entries(panels)) panel.classList.toggle("is-active", key === name);
     if (live) engine.setRunning(name === "stage");
     scrollTo({ top: 0, behavior: "instant" });
-    wake();
+    showMenu(name === "stage" ? 0 : MENU_MS);
   };
-  for (const btn of document.querySelectorAll(".tab-btn")) btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 
-  // ---- auto-hide every control once the visitor stops touching or moving ----
-  const drawers = {
-    studio: { panel: $("studio-drawer"), toggle: $("btn-toggle-studio"), close: $("btn-close-studio") },
-    scenes: { panel: $("scene-drawer"), toggle: $("btn-scenes"), close: $("btn-close-scenes") },
+  // ---- menus: hidden until the pointer reaches an edge or a finger swipes vertically ----
+  const drawer = $("studio-drawer"), studioBtn = $("btn-studio");
+  const sceneDrawer = $("scene-drawer"), sceneBtn = $("btn-scene"), sceneSearch = $("scene-search");
+  const wishForm = $("wish-form"), wishInput = $("wish-input");
+  const setDrawer = (open) => {
+    drawer.classList.toggle("is-collapsed", !open);
+    drawer.inert = !open;
+    studioBtn.setAttribute("aria-pressed", String(open));
   };
-  /** Open one drawer by name; any other name closes them all. */
-  const setDrawer = (name) => {
-    for (const [key, { panel, toggle }] of Object.entries(drawers)) {
-      panel.classList.toggle("is-collapsed", key !== name);
-      panel.inert = key !== name;
-      toggle.setAttribute("aria-pressed", String(key === name));
-    }
+  const setSceneDrawer = (open) => {
+    sceneDrawer.classList.toggle("is-collapsed", !open);
+    sceneDrawer.inert = !open;
+    sceneBtn.setAttribute("aria-pressed", String(open));
   };
-  setDrawer(null);
-  let idleTimer;
-  const wake = () => {
+  const setWish = (open) => {
+    wishForm.hidden = !open;
+    if (open) wishInput.focus();
+    else wishInput.blur();
+  };
+  let menuTimer;
+  const panelOpen = () => !drawer.inert || !sceneDrawer.inert || !wishForm.hidden;
+  const showMenu = (ms = MENU_MS) => {
+    clearTimeout(menuTimer);
+    body.classList.toggle("show-menu", ms > 0);
+    if (ms > 0) menuTimer = setTimeout(() => {
+      if (document.activeElement === wishInput || document.activeElement === sceneSearch) return showMenu();
+      showMenu(0);
+      setDrawer(false);
+      setSceneDrawer(false);
+      setWish(false);
+    }, !panelOpen() ? ms : READING_MS);
+  };
+  let pointerTimer;
+  addEventListener("pointermove", (e) => {
+    clearTimeout(pointerTimer);
     body.classList.remove("is-idle");
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      const typing = document.activeElement?.matches("input[type=text], input[type=search]");
-      if (typing || !panels.stage.classList.contains("is-active")) return wake();
-      setDrawer(null);
-      body.classList.add("is-idle");
-    }, IDLE_MS);
-  };
-  for (const type of ["pointermove", "pointerdown", "keydown", "wheel", "focusin"]) addEventListener(type, wake, { passive: true });
-  for (const { panel } of Object.values(drawers)) panel.addEventListener("scroll", wake, { passive: true, capture: true });
-  wake();
+    pointerTimer = setTimeout(() => body.classList.add("is-idle"), MENU_MS);
+    if (e.pointerType !== "mouse" || !onStage() || e.buttons) return;
+    const edgeX = Math.min(180, Math.max(72, innerWidth * 0.1));
+    const edgeY = Math.min(140, Math.max(84, innerHeight * 0.1));
+    const atEdge = e.clientX < edgeX || e.clientX > innerWidth - edgeX || e.clientY < edgeY || e.clientY > innerHeight - edgeY;
+    if (atEdge || e.target.closest(".tab-nav, .dock, .nav-pad, .studio-drawer, .scene-drawer, .wish-card")) {
+      showMenu();
+      clearTimeout(menuTimer); // stays while the pointer rests here
+    } else if (body.classList.contains("show-menu")) {
+      if (!panelOpen()) showMenu(500);
+      else showMenu();
+    }
+  }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { if (body.classList.contains("show-menu")) showMenu(); });
+  addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible") && e.target.closest(".dock, .tab-nav, .nav-pad, .studio-drawer, .scene-drawer, .wish-card")) showMenu(READING_MS); });
+  for (const panel of [drawer, sceneDrawer]) {
+    panel.addEventListener("scroll", () => { if (!panel.inert) showMenu(); }, { passive: true, capture: true });
+    panel.addEventListener("pointerdown", () => showMenu());
+  }
+  setDrawer(false);
+  setSceneDrawer(false);
+  for (const btn of tabs) btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  switchTab("stage");
 
   let studio;
   const gallery = new RealGallery({
     items: contract.gallery,
-    onSimulatePreset: (presetId, title) => {
+    onSimulatePreset: (presetId) => {
       if (!live) return;
       switchTab("stage");
       audio.unlock();
-      studio.applyPreset(presetId, { firePreview: true });
-      showWish(`${title} · 同款烟花`);
+      studio.applyPreset(presetId);
     },
   });
   gallery.mount();
   if (!live) return;
 
-  scenes = new ScenePicker({ contract, engine, onNotice: showWish });
-  scenes.mount();
-  studio = new PyroStudio({
-    contract, engine, audio, scenes,
-    onWish: (text) => {
-      setDrawer(null);
-      engine.grandSalvo([text]);
-      showWish(`心愿已升空：${text}`);
-    },
-  });
+  studio = new PyroStudio({ contract, engine, audio });
   studio.mount();
 
+  // ---- 3D prayer scenes (exact picker) ----
+  const hint = $("stage-hint");
+  let hintTimer;
+  const say = (text) => {
+    hint.textContent = text;
+    hint.classList.add("is-visible");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.classList.remove("is-visible"), 5000);
+  };
+  scenePicker = new ScenePicker({
+    contract, engine,
+    onSelect: (scene) => {
+      setSceneDrawer(false);
+      showMenu(0);
+      say(`${scene.city_zh} · ${scene.name_zh} · ${scene.blessing_zh}`);
+    },
+    onNotice: (msg) => say(msg),
+  });
+  scenePicker.mount();
+  scenePicker.select(scenePicker.initialId());
+  sceneBtn.addEventListener("click", () => {
+    setDrawer(false);
+    setWish(false);
+    setSceneDrawer(sceneDrawer.inert);
+    showMenu();
+  });
+  $("btn-close-scenes").addEventListener("click", () => setSceneDrawer(false));
+
+  // ---- wishes ----
+  const sendWish = (text) => {
+    setWish(false);
+    showMenu(0);
+    audio.unlock();
+    engine.grandSalvo([text]);
+  };
+  wishForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = wishInput.value.replace(/\s+/g, "") || "岁岁平安";
+    wishInput.value = "";
+    sendWish(text);
+  });
+  $("wish-chips").replaceChildren(...contract.blessing_messages.slice(0, 6).map((text) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = text;
+    chip.addEventListener("click", () => sendWish(text));
+    return chip;
+  }));
+  $("btn-wish").addEventListener("click", () => {
+    setDrawer(false);
+    setSceneDrawer(false);
+    setWish(true);
+    showMenu();
+  });
+  studioBtn.addEventListener("click", () => {
+    setWish(false);
+    setSceneDrawer(false);
+    setDrawer(drawer.inert);
+    showMenu();
+  });
+  $("btn-close-studio").addEventListener("click", () => setDrawer(false));
+
+  // ---- optional blessing chain game + Yongle Bell ----
   let keeper;
   const game = new PyroGame({
-    engine, audio, onToast: showWish,
+    engine, audio,
+    onToast: (msg) => say(msg),
     onBellZone: () => keeper.strikeByHand(0.95),
   });
+  game.setEnabled(false); // default pure scenic stage; toggle on in 选烟花 → 细调
   engine.game = game;
+  $("toggle-game").addEventListener("change", (e) => {
+    game.setEnabled(e.target.checked);
+    if (e.target.checked) say("祈福连爆已开启 · 点划星弹蓄力撞大钟");
+  });
+
   keeper = new BellKeeper({
     engine, audio, blessings: contract.blessing_messages,
     onStrike: (power) => game.onBellStrike(power),
   });
-  $("toggle-bell").addEventListener("change", (e) => { keeper.auto = e.target.checked; });
-  new PressController({
-    surface: engine.container, igniteButton: $("btn-ignite"), engine, audio, game,
+  const bellBtn = $("btn-bell");
+  $("toggle-bell").addEventListener("change", (e) => { keeper.setAuto(e.target.checked); });
+  const visitBell = (on) => {
+    engine.besideBell = on;
+    bellBtn.setAttribute("aria-pressed", String(on));
+    bellBtn.textContent = on ? "看烟花" : "敲钟";
+    if (on) say(keeper.auto ? `点一下大钟祈福 · 下次钟鸣 ${keeper.upcoming}` : "点一下大钟祈福");
+  };
+  bellBtn.addEventListener("click", () => {
+    audio.unlock();
+    visitBell(!engine.besideBell);
+    showMenu(500);
+  });
+  const defaultHint = touch ? "点夜空放烟花 · 双指捏合前进后退 · 上下滑动打开菜单" : "点夜空放烟花 · 滚轮或 WASD 前进后退 · 右键环视";
+  const tapSoundHint = "轻点屏幕开启声音并放烟花";
+  say(defaultHint);
+
+  audio.onStateChange = (ready) => {
+    if (ready && hint.textContent === tapSoundHint) hint.classList.remove("is-visible");
+  };
+  audio.unlock();
+  setTimeout(() => {
+    if (audio.enabled && !audio.ready && onStage() && !panelOpen()) say(tapSoundHint);
+  }, 250);
+
+  const press = new PressController({
+    surface: engine.container, engine, audio, game,
     onBellPull: (power) => engine.bell.draw(power),
     onBellRelease: (power) => keeper.strikeByHand(power),
+    onEdgeSwipe: () => showMenu(),
   });
-  const gameBtn = $("btn-game");
-  gameBtn?.addEventListener("click", () => {
-    game.setEnabled(!game.enabled);
-    gameBtn.setAttribute("aria-pressed", String(game.enabled));
-    gameBtn.querySelector("span").textContent = game.enabled ? "祈福玩法" : "自由观景";
-  });
-  addEventListener("pointerdown", () => setTimeout(() => $("stage-hint").classList.add("is-hidden"), 6000), { once: true });
-  for (const type of ["pointerdown", "keydown", "touchend"]) addEventListener(type, () => audio.unlock(), { passive: true });
-
-  // ---- buttons ----
-  $("btn-salvo").addEventListener("click", () => engine.grandSalvo(["2027", contract.blessing_messages[engine.blessing++ % contract.blessing_messages.length]]));
-  $("btn-quick-wish").addEventListener("click", () => {
-    setDrawer("studio");
-    $("wish-input").focus();
-  });
-  for (const [name, { panel, toggle, close }] of Object.entries(drawers)) {
-    toggle.addEventListener("click", () => setDrawer(panel.classList.contains("is-collapsed") ? name : null));
-    close.addEventListener("click", () => setDrawer(null));
+  // Floating glass Walk Pad: tap or hold to walk forward/back/left/right, center resets view
+  const navPad = $("nav-pad");
+  const stopPad = () => {
+    press.setPad(null);
+    for (const b of navPad.querySelectorAll(".is-held")) b.classList.remove("is-held");
+  };
+  for (const btn of navPad.querySelectorAll("[data-move]")) {
+    const dir = btn.dataset.move;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
+      btn.classList.add("is-held");
+      press.setPad(dir);
+      engine.move(dir === "forward" ? { forward: 6 } : dir === "back" ? { forward: -6 } : dir === "left" ? { right: -5 } : { right: 5 });
+      showMenu(READING_MS);
+    });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { stopPad(); showMenu(); });
   }
-
-  const soundBtn = $("btn-sound");
-  soundBtn.addEventListener("click", () => {
-    audio.setEnabled(!audio.enabled);
-    soundBtn.setAttribute("aria-pressed", String(audio.enabled));
-    soundBtn.querySelector("span").textContent = audio.enabled ? "音效开" : "已静音";
+  $("btn-reset-view").addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    engine.resetView();
+    showMenu();
+    say("已复位视角");
   });
+  engine.container.addEventListener("pointerdown", () => {
+    hint.classList.remove("is-visible");
+    showMenu(0);
+    setDrawer(false);
+    setSceneDrawer(false);
+    setWish(false);
+  });
+  for (const type of ["touchstart", "touchend", "pointerdown", "click", "keydown"]) {
+    addEventListener(type, () => { if (audio.enabled) audio.unlock(); }, { passive: true, capture: true });
+  }
+  const resumeAudio = () => { if (!document.hidden && audio.enabled) audio.unlock(); };
+  document.addEventListener("visibilitychange", resumeAudio);
+  addEventListener("pageshow", resumeAudio);
+  document.addEventListener("WeixinJSBridgeReady", () => { if (audio.enabled) audio.unlock(); }, { once: true });
 
-  const calm = $("toggle-calm");
+  // ---- preferences ----
+  const sound = $("toggle-sound"), calm = $("toggle-calm");
+  sound.addEventListener("change", () => audio.setEnabled(sound.checked));
   const applyCalm = () => {
     document.documentElement.dataset.calm = String(calm.checked);
     engine.updateConfig({ calmMode: calm.checked });
@@ -208,23 +313,26 @@ async function bootstrap() {
   calm.addEventListener("change", applyCalm);
   applyCalm();
 
-  startCountdown(contract, (rows) => engine.grandSalvo(rows));
+  awaitNewYear(contract, (rows) => engine.grandSalvo(rows));
 
   addEventListener("keydown", (e) => {
-    if (e.target.matches("input[type=text], input[type=search]")) return;
-    const onStage = panels.stage.classList.contains("is-active");
     if (e.key === "Escape") {
       if (gallery.isModalOpen()) gallery.closeModal();
-      else setDrawer(null);
-    } else if (e.code === "Space" && onStage && !e.target.closest("button")) {
+      else if (panelOpen()) {
+        setDrawer(false);
+        setSceneDrawer(false);
+        setWish(false);
+      } else if (engine.besideBell) visitBell(false);
+      return;
+    }
+    if (e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === "Space" && onStage() && !e.target.closest("button, input, summary")) {
       e.preventDefault();
       if (!e.repeat) engine.grandSalvo(null);
-    } else if (e.key.toLowerCase() === "g") switchTab(onStage ? "gallery" : "stage");
-    else if (e.key.toLowerCase() === "m") soundBtn.click();
-    else if (e.key.toLowerCase() === "n" && onStage) scenes.next();
+    } else if (e.key.toLowerCase() === "g") switchTab(onStage() ? "gallery" : "stage");
+    else if (e.key.toLowerCase() === "m") sound.click();
+    else if (e.key.toLowerCase() === "n" && onStage()) scenePicker.next();
   });
-
-  if (new URLSearchParams(location.search).has("debug")) window.__stage = { engine, audio, keeper, studio, scenes };
 }
 
 bootstrap();

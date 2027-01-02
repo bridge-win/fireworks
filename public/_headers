@@ -11,7 +11,7 @@
   Cache-Control: no-cache
 
 /data/contract.json
-  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Cache-Control: no-cache
 
 /vendor/*
   Cache-Control: public, max-age=2592000, immutable
