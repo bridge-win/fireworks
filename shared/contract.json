@@ -1083,7 +1083,8 @@
       "behind": true,
       "relief": 0.9,
       "credit": "Wilfredo Rodríguez (Wilfredor) · CC0",
-      "source_url": "https://commons.wikimedia.org/wiki/File:Botafogo_waterfront_skyline_reflected_at_night,_Rio_de_Janeiro,_Brazil.jpg"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Botafogo_waterfront_skyline_reflected_at_night,_Rio_de_Janeiro,_Brazil.jpg",
+      "osm_url": "scenes/rio-osm.json"
     }
   ],
   "scene_credits": {
