@@ -23,12 +23,22 @@
 
 ---
 
-## 2. Current Engine Model (Baseline `commit 072f853`)
+## 2. Deep Audit of Current Baseline (`commit 8f850bc`)
 
+### 2.1 Engine Baseline
 - **GPU Pyrotechnics (`public/src/engine/pyro.js`):** Stateless GPU instanced stars, ribbon streaks, shed embers, and low-density wisps (`FLASHES = 6` dynamic point lights). Linear drag + gravity solved in closed form in the vertex shader; zero per-particle CPU loop.
 - **HDR Post-Processing (`public/src/engine/post.js`):** `HalfFloatType` render target → soft-knee thresholded (`th = 1.05, knee = 0.50`) 6-level dual-filter bloom → clamped Contrast-Adaptive Sharpening (`sharpSample`, `uSharp = 0.36`) → filmic tone mapping + dithering.
-- **World Renderer (`public/src/engine/world.js`):** Currently supports `pano360` (`bund`) and `relief3d` (31 depth-sculpted photos).
-- **Known Defect to Fix First (P0):** On `relief3d` scenes, combining `walkX` / `walkZ` free-roam with `yaw` lets camera rays exit `[0, 1]` UV space, producing horizontal border-clamped smears. True 360° walk-around requires `mode: "splat3d"`.
+- **World Renderer (`public/src/engine/world.js`):** Currently supports `pano360` (`bund`) and `relief3d` (31 single-view depth-displaced photos).
+
+### 2.2 Critical Gaps Verified in Audit
+1. **3D Scene Data Completeness (`0 / 32` true walkable 3D landmarks):**
+   - `1 / 32` (`bund`) is a 360° upper-hemisphere panorama (`pano360`, 4K/8K) — seamless 360° look, but buildings are at infinity with no walk-around 3D parallax or solid ground plane.
+   - `31 / 32` are single-view 2.5D photos (`relief3d`, 2560px wide, 60–90° FOV). Walking sideways/backward (`walkX`, `walkZ`) plus orbiting exits `[0, 1]` UV space, causing horizontal border-clamping smears (`RELIEF_FRAG`).
+   - High-horizon photos (`seoul` `0.85`, `yangon` `0.78`, `sagrada_familia` `0.76`, `singapore` `0.76`, `blue_mosque` `0.74`) have only 15–26% ground pixels and cannot support looking down at a walkable plaza.
+2. **Camera & Fireworks-Game Interaction Gaps (Benchmark: *Fireworks Mania*):**
+   - Camera currently floats at `y = 7` (~21m high) and `lookAt()` stays anchored near origin `(0, lookY, 0)` instead of true eye-level first-person look.
+   - `targetPitch` is clamped to `[-0.18, +0.95]`, preventing the player from looking down at their feet (`-68°`) to place fireworks or looking straight up at zenith (`+85°`) to watch bursts directly overhead.
+   - No physical walkable ground surface (`y = 0`), no sprint/run-away physics, no 3D placeable ground mortars/cakes, no burning fuse spark/audio countdown (`fuse.mp3`).
 
 ---
 
@@ -185,10 +195,55 @@ Add `mode: "splat3d"` scene entries while keeping `pano360` and `relief3d` backw
    - Movement (`move({ forward, right, up })`) translates along the camera's **world forward (`-sin(yaw), -cos(yaw)`) and right (`cos(yaw), -sin(yaw)`) vectors**, clamped to `scene.walk_bounds` (`radius`, `min_y..max_y`, plus ray/sphere clearance against the collider so the user cannot clip inside walls).
    - Update `ScenePicker` (`public/src/ui/scenes.js`) to show a subtle `360° 3D` badge on `splat3d` / `pano360` cards and a non-blocking progress bar while streaming multi-MB `.spz` files.
 
-#### 4.4 Hero Proof-of-Concept Target (P1 Exit Gate)
-Ship **3–5 flagship `splat3d` landmarks** first (recommended mix: **Sagrada Família**, **Temple of Heaven / 天坛**, **Potala Palace / 布达拉宫**, **Kiyomizu-dera / 清水寺**, **St. Peter's Basilica / 圣彼得大教堂**):
-- Desktop (`1440×900`): `>= 50 FPS`, full 360° orbit + walk around landmark, fireworks occlude behind architecture, zero stretched voids.
-- Mobile (`390×844`): `<= 650k` splats, `>= 30 FPS`, switching across 10 scenes in a row does not crash or leak WebGL memory.
+#### 4.4 First-Person Fireworks Game Gameplay Spec (Benchmark: *Fireworks Mania*)
+
+**Goal:** Combine effortless tap-sky launching with true first-person fireworks gameplay: **walk across the real 3D plaza → look down → place firework tubes/cakes on the ground → light the fuse → sprint away → look up at the sky and watch them ignite & explode overhead.**
+
+##### A. True First-Person Eye-Level Camera & Full-Sky Look (`fireworks3d.js`, `press.js`)
+1. **Grounded Eye-Level Walking:**
+   - Default walkable plaza eye height `eyeY = 1.75` (matching `YongleBell`'s real `6.75m` metric scale, or scaled cleanly to scene `camera_home.y`).
+   - Replace origin-anchored `camera.lookAt(0, lookY, 0)` with **true spherical FPS look direction** (`forward = (-sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))`):
+     - `yaw`: unlimited 360° on `splat3d` & `pano360` (clamped safely on legacy `relief3d`).
+     - `pitch`: **`[-68°, +85°]` (`[-1.19 rad, +1.48 rad]`)** so the player can look down at the stone ground to place/light fireworks AND tilt all the way up to zenith to watch bursts directly overhead.
+2. **Walk, Sprint & Head-Bob:**
+   - `W/A/S/D` or `↑/↓/←/→` moves strictly along the player's horizontal facing vector (`-sin(yaw), -cos(yaw)`).
+   - Walk speed `4.5 m/s`; hold **`Shift` (Desktop)** or **Sprint toggle / outer thumbstick ring (Mobile)** to **Run Away (`8.5 m/s`)**.
+   - Subtle sinusoidal walking head-bob (`±0.04m`, disabled when `calmMode` or `prefers-reduced-motion` is enabled).
+   - Collision clamping against `scene.walk_bounds` (`radius`, `min_clearance` around buildings/railings/waterline, and `YongleBell` pedestal).
+3. **Intuitive Controls (Desktop + Mobile):**
+   - **Desktop:** Right-drag / middle-drag (or optional Pointer Lock toggle `F` / `Esc`) to look freely in 360° + up/down; `W/A/S/D` walk; `Shift` sprint; scroll wheel step forward/back; **Left-click Ground** = place/light firework; **Left-click Sky** = instant aerial launch; `R` = reset position.
+   - **Mobile:** Left-bottom virtual thumbstick (appears cleanly with menu or a compact `漫游` mode toggle) for walk + outer-ring sprint; single-finger drag on right half (or two-finger drag) to look around & tilt up/down; tap ground to place/light; tap sky to instant-launch.
+
+##### B. Walkable 3D Ground Surface (`world.js`)
+- **`splat3d` scenes:** Raycast ground placement directly against the loaded `.glb` ground collider mesh (`collider_url`) so props sit flush on real steps, plazas, and piers.
+- **`pano360` scenes (e.g., Shanghai Bund):** Render a realistic dark wet-granite **waterfront promenade / terrace (`y = 0`)** in the foreground (extending smoothly to the river railing) with PBR roughness + dynamic reflections of burning fuses, muzzle flashes, and aerial bursts, so placed fireworks rest solidly on 3D ground instead of floating over water.
+
+##### C. Place-on-Ground → Light Fuse → Run Away System (`public/src/engine/pyro-ground.js`)
+1. **4 Procedural PBR 3D Ground Pyrotechnic Props (self-contained Three.js geometry, `< 4 KB` gzipped):**
+   - **`mortar` (礼花炮筒):** Heavy cardboard/fiberglass launch tube on wooden base with angled green visco fuse — launches 1 large aerial shell (uses whichever of the 36 shells is active in `engine.inHand` or rotation).
+   - **`cake` (组合盆花箱):** Festive red/gold 12-shot cardboard battery box — fires a choreographed 8–12 shell volley over 6–9 seconds.
+   - **`fountain` (地面喷泉):** Conical ground volcano — erupts a 5-second sparkling golden/titanium fountain right on the plaza.
+   - **`rocket_rack` (冲天炮架):** Wooden rack holding 3 angled bottle rockets that ignite sequentially `0.7s` apart.
+2. **Core Gameplay Loop:**
+   - **Aim & Reticle:** Raycasting from pointer/crosshair onto walkable ground (`1.2m–14m` from player) displays a subtle warm-gold placement ring (`#F5A623`).
+   - **Place (`放置`):** Tap/click ground to set the 3D prop upright on `y = 0` (up to `12` active props simultaneously on the plaza so users can set up a multi-cake show).
+   - **Light Fuse (`点燃引信`):**
+     - Clicking/tapping a placed prop lights its fuse (plus an optional `放置即点火` quick toggle in the prop picker so 1 tap places AND lights immediately).
+     - **Chain-Fuse Ignition (`连点导火索`):** Props placed within `1.8m` of an igniting prop auto-connect via a thin fuse line and chain-ignite `0.6s` apart.
+     - **Light All (`全部点燃`):** Quick action when `>= 2` unlit props sit on the ground.
+   - **Burning Fuse & Run-Away Window (`3.5s – 5.0s`):**
+     - Visible animated fuse tip shortens toward the tube while spraying sputtering orange sparks (`PyroSystem.addStar`) and casting a flickering local `PointLight` onto the stone tiles.
+     - Plays a real field-recorded **fuse hiss loop (`public/audio/fuse.mp3`, CC0, credited in `shared/contract.json`)** spatialized in stereo (`pan` + distance rolloff) via `audio.fuse({ distance, pan })` so the hiss naturally fades behind you as you sprint away.
+     - Subtle diegetic prompt (`"引信已点燃 · 跑开抬头看烟花！"`) fades cleanly once the player moves `> 8m` away or tilts upward.
+   - **Launch, Proximity Physics & Cleanup:**
+     - At `t = 0`, the prop fires from its exact world coordinates `(px, 0.5, pz)` with muzzle flash, embers, and real launch blast audio (`speedOfSound` delay scales accurately with how far the player ran!).
+     - Standing too close (`< 6m`) triggers strong camera concussion shake + intense near-field thump, rewarding sprinting back `15–35m` and tilting up (`+50°..+85°`) for the best panoramic sky view.
+     - Spent casings emit faint cooling smoke wisps and auto-despawn smoothly after `25s`.
+
+#### 4.5 Hero Proof-of-Concept Target (P1 Exit Gate)
+Ship **3–5 flagship `splat3d` landmarks** + **complete FPS Ground-Placement & Run-Away loop** first (recommended hero landmarks: **Sagrada Família**, **Temple of Heaven / 天坛**, **Potala Palace / 布达拉宫**, **Kiyomizu-dera / 清水寺**, **St. Peter's Basilica / 圣彼得大教堂**):
+- Desktop (`1440×900`): `>= 50 FPS`, full 360° orbit + walk/sprint + look `-68°..+85°`, place mortar/cake on ground, light fuse (`fuse.mp3` audible), sprint `20m` back, tilt up `+70°`, watch shells burst behind 3D architecture with zero edge smear.
+- Mobile (`390×844`): `<= 650k` splats, `>= 30 FPS`, touch walk/sprint + look + ground-tap place/light works smoothly; switching across 10 scenes in a row causes zero WebGL context loss or OOM.
 
 ---
 
@@ -196,7 +251,7 @@ Ship **3–5 flagship `splat3d` landmarks** first (recommended mix: **Sagrada Fa
 
 **Goal:** Scale from 5 hero `splat3d` landmarks to **>= 15 China + >= 10 International** true 360° 3DGS prayer scenes.
 
-#### 4.5 Offline Pipeline Script (`scripts/build_splats.py`)
+#### 4.6 Offline Pipeline Script (`scripts/build_splats.py`)
 Create an offline build/ingest CLI (never bundled into `public/`):
 1. **Track A — World Labs Atlas API (`/api/v2/tasks`):**
    - Input: 10–120 curated multi-view real photos (or extracted 4K CC drone video frames) per landmark.
@@ -222,7 +277,8 @@ Update `scripts/check_invariants.sh` alongside P1/P2:
    - Menu & Walk Pad hidden at rest; exact 4 dock buttons (`敲钟`, `换景`, `许愿`, `选烟花`).
    - Scene Picker filters (`全部`, `中国祈福`, `海外祈福`) and search work accurately.
    - `splat3d` 360° orbit test: rotate `yaw` through `0, π/2, π, 3π/2` — verify non-empty rendered 3D geometry and zero stretched border bands.
-   - Walk forward/back/left/right + collider clamp + `R` / Walk Pad reset.
+   - Walk forward/back/left/right + `Shift` sprint + pitch down (`-60°`) & pitch up (`+80°`) + collider clamp + `R` reset.
+   - Ground-placement E2E test: look down at plaza → click ground to place 3D `mortar`/`cake` → click to ignite fuse → verify burning fuse state & `fuse.mp3` playback → sprint `20m` backward → tilt up `+70°` → verify shells launch from the placed prop's world `(x, z)` and burst overhead.
    - Rapid 10× scene-switch stress test with zero WebGL context loss, zero console/page/HTTP errors.
    - Yongle Bell stays framed and audible; fireworks burst cleanly behind the depth collider.
 
